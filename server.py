@@ -56,6 +56,7 @@ class Board:
         self.state = {"lock": 1, "heat": 0}
         port = os.getenv("BOARD_PORT") or next((p.device for p in serial.tools.list_ports.comports()
                                                  if "USB" in p.description.upper() or "JTAG" in p.description.upper()), None)
+        self.port = port
         if port:
             try:
                 self.ser = serial.Serial(port, 115200, timeout=0.2)
@@ -86,7 +87,12 @@ class Board:
             return self._simulate(cmd)
         with self.lock:
             self.lines.clear()
-        self.ser.write((cmd + "\n").encode())
+        try:
+            self.ser.write((cmd + "\n").encode())
+        except Exception as e:  # USB wobble: reopen the port and try once more
+            print("board write failed, reconnecting:", e)
+            self._reopen()
+            self.ser.write((cmd + "\n").encode())
         end = time.time() + 2
         while time.time() < end:
             with self.lock:
@@ -95,6 +101,22 @@ class Board:
                         return l
             time.sleep(0.03)
         return "NO REPLY"
+
+    def _reopen(self):
+        try: self.ser.close()
+        except Exception: pass
+        for _ in range(10):
+            try:
+                port = os.getenv("BOARD_PORT") or next((p.device for p in serial.tools.list_ports.comports()
+                                                         if "USB" in p.description.upper() or "JTAG" in p.description.upper()), self.port)
+                self.ser = serial.Serial(port, 115200, timeout=0.2)
+                threading.Thread(target=self._read, daemon=True).start()
+                time.sleep(1.0)
+                print("board reconnected on", port)
+                return
+            except Exception:
+                time.sleep(0.5)
+        raise RuntimeError("board not reachable")
 
     def _simulate(self, cmd):
         s, r = self.sim, self.simrules

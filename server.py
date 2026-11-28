@@ -437,6 +437,14 @@ async def api_rules_add(req: Request):
     push_chip_rules()
     return rules()
 
+@app.post("/api/rules/reset")
+def api_rules_reset(req: Request):
+    """Demo reset: switch off every rule on the active agent, clear the chip, relock."""
+    a = agent(); require_owner(req, a)
+    q("update rules set active=0 where agent_id=?", (a["id"],)); bump(a["id"]); push_chip_rules()
+    board.send("LOCK"); board.send("HEAT:0")
+    return rules()
+
 @app.post("/api/rules/{rid}/toggle")
 def api_rules_toggle(rid: int, req: Request):
     a = agent(); require_owner(req, a)

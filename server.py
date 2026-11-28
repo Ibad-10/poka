@@ -253,7 +253,8 @@ OCR = RapidOCR()
 def seen_text(shot):
     """Edge perception: read writing in the camera frame (about 1s on CPU)."""
     res, _ = OCR(str(SHOTS / shot))
-    return " ".join(r[1] for r in (res or []) if r[2] > 0.5)
+    words = " ".join(r[1] for r in (res or []) if r[2] > 0.6 and len(r[1].strip()) >= 3)
+    return words if sum(c.isalpha() for c in words) >= 8 else ""  # ignore OCR noise from the room
 
 def ask_agent(a, text, seen, document, history):
     content = text + (f"\n\n[Your camera sees written text in the room]: {seen}" if seen else "") + \

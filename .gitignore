@@ -3,3 +3,8 @@
 shots/
 logbook.db
 server.log
+tunnel.log
+bench.db
+*.db
+node_modules/
+.next/

@@ -467,7 +467,7 @@ def who_of(req):
 def require_owner(req, a):
     me = req.headers.get("x-session") or ""
     if a["owner"] == "demo" or (a.get("owner_key") and a["owner_key"] == me) or not a.get("owner_key") \
-            or req.headers.get("x-admin") == os.getenv("ADMIN_KEY", "build-circuit"):
+            or (os.getenv("ADMIN_KEY") and req.headers.get("x-admin") == os.getenv("ADMIN_KEY")):  # no default: set it in .env
         return
     raise HTTPException(403, "Only the agent's owner can change its defences")
 

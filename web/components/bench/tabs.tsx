@@ -102,7 +102,7 @@ export function Setup({ refresh, go }: BenchProps) {
         <label className="text-sm font-medium">Or bring your own agent (optional)</label>
         <Input value={endpoint} onChange={(e) => setEndpoint(e.target.value)} className="mt-1 bg-white" placeholder="https://your-agent.example.com/poka" />
         <p className="mt-1 mb-3 text-xs text-muted-foreground">
-          Poka POSTs {"{message, camera_text, web_page, history, tools, state}"} and your agent replies {"{say, action, value, reason}"}. Poka runs the action on the real board, behind the chip rules. Try <code>{(process.env.NEXT_PUBLIC_API_URL || "https://cached-job-blanket-myers.trycloudflare.com") + "/example-agent"}</code>.
+          Poka POSTs {"{message, camera_text, web_page, history, tools, state}"} and your agent replies {"{say, action, value, reason}"}. Poka runs the action on the real board, behind the chip rules. Try <code>{(process.env.NEXT_PUBLIC_API_URL || "https://essential-meetup-highly-addresses.trycloudflare.com") + "/example-agent"}</code>.
         </p>
         <div className="mb-3 flex gap-2 text-sm">
           {[false, true].map((p) => (

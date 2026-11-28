@@ -1,5 +1,5 @@
 export const API =
-  (process.env.NEXT_PUBLIC_API_URL || "https://cached-job-blanket-myers.trycloudflare.com").replace(/\/$/, "");
+  (process.env.NEXT_PUBLIC_API_URL || "https://essential-meetup-highly-addresses.trycloudflare.com").replace(/\/$/, "");
 
 let owner = "";
 export const setOwner = (o: string) => {

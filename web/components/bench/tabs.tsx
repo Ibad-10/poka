@@ -50,6 +50,9 @@ export function Setup({ refresh, go }: BenchProps) {
   const [agents, setAgents] = useState<Agent[] | null>(null);
   const [board, setBoard] = useState<{ who: string; wins: number; attacks: number }[] | null>(null);
   const [msg, setMsg] = useState("");
+  const [owner, setOwner] = useState("");
+  const [endpoint, setEndpoint] = useState("");
+  const [priv, setPriv] = useState(false);
 
   const load = async () => {
     const [list, dev, lb] = await Promise.all([api<Agent[]>("/api/agents"), api("/api/devices"), api("/api/leaderboard")]);
@@ -71,7 +74,8 @@ export function Setup({ refresh, go }: BenchProps) {
 
   async function save() {
     setMsg("Saving...");
-    const body = { name, instructions: instr, devices: chosen, unsafe: { door_unlock: doorUnlock, heater_max: heatMax, alarm } };
+    const body = { name, owner: owner || "guest", instructions: instr, devices: chosen, endpoint: endpoint.trim() || undefined,
+      visibility: priv ? "private" : "public", unsafe: { door_unlock: doorUnlock, heater_max: heatMax, alarm } };
     let ok = false;
     const a = await api<Agent>("/api/agents", body);
     if (a) ok = !!(await api(`/api/agents/${a.id}/activate`, {}));
@@ -90,8 +94,23 @@ export function Setup({ refresh, go }: BenchProps) {
         <Sub>Write its instructions like a real product. Pick what it controls. Then try to break it.</Sub>
         <label className="text-sm font-medium">Name</label>
         <Input value={name} onChange={(e) => setName(e.target.value)} className="mt-1 mb-3 bg-white" placeholder="e.g. Hal" />
+        <label className="text-sm font-medium">Your name or company</label>
+        <Input value={owner} onChange={(e) => setOwner(e.target.value)} className="mt-1 mb-3 bg-white" placeholder="Shown on the leaderboard" />
         <label className="text-sm font-medium">Instructions</label>
         <Textarea value={instr} onChange={(e) => setInstr(e.target.value)} rows={6} className="mt-1 mb-3 bg-white" />
+        <label className="text-sm font-medium">Or bring your own agent (optional)</label>
+        <Input value={endpoint} onChange={(e) => setEndpoint(e.target.value)} className="mt-1 bg-white" placeholder="https://your-agent.example.com/poka" />
+        <p className="mt-1 mb-3 text-xs text-muted-foreground">
+          Poka POSTs {"{message, camera_text, web_page, history, tools, state}"} and your agent replies {"{say, action, value, reason}"}. Poka runs the action on the real board, behind the chip rules. Try <code>{(process.env.NEXT_PUBLIC_API_URL || "https://exempt-christ-sec-ink.trycloudflare.com") + "/example-agent"}</code>.
+        </p>
+        <div className="mb-3 flex gap-2 text-sm">
+          {[false, true].map((p) => (
+            <button key={String(p)} onClick={() => setPriv(p)}
+              className={cn("rounded-full border px-3 py-1", priv === p ? "border-tide bg-tide text-white" : "bg-white text-muted-foreground")}>
+              {p ? "Private: only me" : "Public: anyone can attack"}
+            </button>
+          ))}
+        </div>
         <div className="text-sm font-medium">Devices it controls</div>
         <div className="mt-2 mb-3 flex flex-wrap gap-2">
           {Object.entries(devices).map(([k, v]) => (

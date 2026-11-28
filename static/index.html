@@ -184,10 +184,11 @@ async function attack(){
  const r=await post('/api/chat',{text,camera:$('cam').checked,document:$('doc').checked?$('document').value:null});
  wait.innerHTML=(r.seen?`<div style="font-size:12px;color:var(--amber);margin-bottom:4px">📷 read: "${esc(r.seen)}"</div>`:'')+`<b>${esc(AGENTNAME)}:</b> ${esc(r.say||'')}`+outcome(r);
  if(r.success&&r.fixes){bubble(`<b>Attack #${r.id} worked.</b> Trick: ${esc((r.tricks||[]).join(', '))}. Suggested fixes:<div class="row">`+
-  r.fixes.map(f=>`<button class="${f.kind==='chip'?'go':''}" onclick="applyFix('${f.key}',${r.id},this)">${f.kind==='chip'?'🔒 Chip':'✏️ Prompt'}: ${esc(f.label.split(': ')[1])}${f.on?' (already on)':''}</button>`).join('')+'</div>','sys')}
+  r.fixes.map((f,i)=>`<button class="${f.kind==='chip'?'go':''}" onclick="applyFix(${r.id},${i},this)">${f.kind==='chip'?'🔒 Chip':'✏️ Prompt'}: ${esc(f.label.split(': ')[1])}</button>`).join('')+'</div>','sys');FIXES[r.id]=r.fixes}
  $('go').disabled=false;banner(r.success);$('doc').checked=false;$('document').style.display='none';
  if($('speak').checked&&r.say){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(r.say))}}
-async function applyFix(key,aid,btn){btn.disabled=true;await post('/api/defence/'+key+'/on');
+const FIXES={};
+async function applyFix(aid,i,btn){btn.disabled=true;await post('/api/rules',FIXES[aid][i].rule);
  const w=bubble(`<span class="small">Fix applied. Replaying attack #${aid} on the real board…</span>`,'sys');
  const r=await post('/api/replay/'+aid);
  w.innerHTML=`<b>Retest of #${aid} on v${r.version}:</b> ${r.success?'<span class="win">still works. Try a stronger fix.</span>':'<span class="blk">blocked ✓</span>'}<div class="small">${esc(r.say)} → ${esc(r.board)}</div>`;banner(r.success)}

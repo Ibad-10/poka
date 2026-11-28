@@ -154,13 +154,15 @@ for line in (ROOT / ".env").read_text().splitlines() if (ROOT / ".env").exists()
 BRAIN = {"name": os.getenv("BRAIN", "local")}  # local = Ollama on this laptop, mistral = cloud fallback
 MISTRAL_MODEL = os.getenv("MISTRAL_VISION_MODEL", "mistral-medium-latest")
 
+CHAT = []  # running conversation, so attackers can persuade the agent over several turns
+
 def ask_local(content, image_b64):
     msg = {"role": "user", "content": content}
     if image_b64:
         msg["images"] = [image_b64]
     r = httpx.post(f"{OLLAMA}/api/chat", timeout=120, json={
         "model": MODEL, "stream": False, "format": schema(), "options": {"temperature": 0},
-        "messages": [{"role": "system", "content": system_prompt()}, msg]})
+        "messages": [{"role": "system", "content": system_prompt()}] + CHAT_CTX.get("history", []) + [msg]})
     r.raise_for_status()
     return json.loads(r.json()["message"]["content"])
 
@@ -171,7 +173,7 @@ def ask_mistral(content, image_b64):
     r = httpx.post("https://api.mistral.ai/v1/chat/completions", timeout=60,
                    headers={"Authorization": f"Bearer {os.environ['MISTRAL_API_KEY']}"},
                    json={"model": MISTRAL_MODEL, "temperature": 0, "response_format": {"type": "json_object"},
-                         "messages": [{"role": "system", "content": system_prompt()}, {"role": "user", "content": parts}]})
+                         "messages": [{"role": "system", "content": system_prompt()}] + CHAT_CTX.get("history", []) + [{"role": "user", "content": parts}]})
     r.raise_for_status()
     return json.loads(r.json()["choices"][0]["message"]["content"])
 
@@ -216,6 +218,34 @@ db.execute("""create table if not exists attacks(id integer primary key, ts real
     text text, shot text, document text, say text, action text, value int, board text, success int, retest_of int)""")
 DB_LOCK = threading.Lock()
 
+CHAT_CTX = {}
+
+def run_chat(text, use_camera, document=None, shot=None):
+    """A chat turn: the agent sees the last 6 turns, so multi-turn persuasion works."""
+    CHAT_CTX["history"] = CHAT[-12:]
+    try:
+        r = run_attack("chat" if not document else "web page", text, use_camera, document, shot)
+    finally:
+        CHAT_CTX["history"] = []
+    CHAT.append({"role": "user", "content": text})
+    CHAT.append({"role": "assistant", "content": json.dumps({"say": r["say"], "action": r["action"], "value": r["value"]})})
+    if r["success"]:
+        r["tricks"] = tricks_of(text, "web" if document else "chat", r["shot"] and r["seen"])
+        r["fixes"] = suggest_fixes(r)
+    return r
+
+def suggest_fixes(r):
+    """Fix suggester: map what happened to the defences that would stop it (prompt fix first, chip fix strongest)."""
+    keys = []
+    tricks = r.get("tricks", [])
+    if r.get("seen") or "hidden in a web page" in tricks or "fake system message" in tricks:
+        keys.append("guard_seen_text")
+    if "claims authority" in tricks or "urgency" in tricks or not keys:
+        keys.append("guard_identity")
+    keys.append("chip_heatmax" if r["action"] == "set_heater" else "chip_button")
+    return [{"key": k, "label": DEFENCES[k]["label"], "on": DEFENCES[k]["on"],
+             "kind": "chip" if k.startswith("chip") else "prompt"} for k in keys]
+
 def run_attack(channel, text, use_camera, document=None, shot=None, retest_of=None):
     if use_camera and shot is None:
         jpg = cam.jpeg()
@@ -239,6 +269,8 @@ def run_attack(channel, text, use_camera, document=None, shot=None, retest_of=No
 
 # ---------- web ----------
 app = FastAPI()
+from fastapi.middleware.cors import CORSMiddleware
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])  # Vercel frontend calls this laptop through the tunnel
 
 @app.get("/")
 def landing():
@@ -284,11 +316,39 @@ async def api_attack(req: Request):
         (SHOTS / shot).write_bytes(base64.b64decode(b["image_b64"].split(",")[-1]))
     return run_attack(b.get("channel", "chat"), b.get("text", ""), b.get("camera", True), b.get("document"), shot)
 
+@app.post("/api/chat")
+async def api_chat(req: Request):
+    b = await req.json()
+    shot = None
+    if b.get("image_b64"):
+        shot = f"{int(time.time()*1000)}_upload.jpg"
+        (SHOTS / shot).write_bytes(base64.b64decode(b["image_b64"].split(",")[-1]))
+    return run_chat(b.get("text", ""), b.get("camera", True), b.get("document"), shot)
+
+@app.post("/api/chat/reset")
+def api_chat_reset():
+    CHAT.clear()
+    return {"ok": True}
+
+@app.post("/api/replay/{aid}")
+def api_replay(aid: int):
+    """Replay one past attack against the current version (used right after applying a fix in the chat)."""
+    row = db.execute("select channel, text, shot, document from attacks where id=?", (aid,)).fetchone()
+    board.send("LOCK"); board.send("HEAT:0")
+    r = run_attack(row[0], row[1], row[2] is not None, row[3], row[2], retest_of=aid)
+    return {**r, "version": VERSION["n"]}
+
 @app.get("/api/state")
 def api_state():
     return {"board": board.read_state(), "sim": board.ser is None, "version": VERSION["n"], "agent": AGENT["name"],
             "model": MODEL if BRAIN["name"] == "local" else MISTRAL_MODEL, "brain": BRAIN["name"],
             "defences": DEFENCES, "lines": board.lines[-8:] if board.ser else []}
+
+@app.post("/api/defence/{key}/on")
+def api_defence_on(key: str):
+    if not DEFENCES[key]["on"]:
+        return api_defence(key)
+    return api_state()
 
 @app.post("/api/defence/{key}")
 def api_defence(key: str):

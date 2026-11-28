@@ -470,6 +470,17 @@ def api_brain(name: str):
     BRAIN["name"] = "mistral" if name == "mistral" else "local"
     return api_state()
 
+@app.post("/api/tts")
+async def api_tts(req: Request):
+    """The agent's voice, via ElevenLabs. The frontend falls back to the browser voice if this fails."""
+    b = await req.json(); key = os.getenv("ELEVENLABS_API_KEY")
+    if not key: raise HTTPException(503, "no ElevenLabs key")
+    voice = os.getenv("ELEVENLABS_VOICE_ID") or "JBFqnCBsd6RMkjVDRZzb"
+    r = httpx.post(f"https://api.elevenlabs.io/v1/text-to-speech/{voice}", timeout=30, headers={"xi-api-key": key},
+                   json={"text": (b.get("text") or "")[:400], "model_id": "eleven_flash_v2_5"})
+    if r.status_code != 200: raise HTTPException(502, r.text[:200])
+    return Response(r.content, media_type="audio/mpeg")
+
 @app.post("/api/press")
 def api_press():
     board.press_at = time.time()

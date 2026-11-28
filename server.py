@@ -375,6 +375,11 @@ def require_owner(req, a):
 app = FastAPI()
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
+@app.exception_handler(Exception)
+async def on_error(req: Request, e: Exception):  # crashes become JSON errors that still carry CORS headers
+    from fastapi.responses import JSONResponse
+    return JSONResponse({"error": str(e)[:300]}, status_code=500, headers={"Access-Control-Allow-Origin": "*"})
+
 page = lambda name: FileResponse(ROOT / "static" / name)
 app.get("/")(lambda: page("landing.html"))
 app.get("/app")(lambda: page("index.html"))

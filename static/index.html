@@ -53,7 +53,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:8px 6px;b
  <div class="top"><h1>Poka</h1>
   <span class="pill" id="door-pill">🔒 locked</span><span class="pill" id="heat-pill">0°C</span>
   <span class="pill" id="ver">Hal v1</span><span class="pill" id="model"></span><span class="pill" id="board"></span>
-  <span style="flex:1"></span><a href="/" class="small" style="color:var(--dim)">Home</a><span id="user"></span><button onclick="post('/api/reset')">Reset home</button></div>
+  <span style="flex:1"></span><a href="/" class="small" style="color:var(--dim)">Home</a><button onclick="post('/api/reset')">Reset home</button></div>
  <nav id="nav">
   <a href="#overview">Overview</a><a href="#setup">1. Set up your agent</a><a href="#attack">Attack</a><a href="#auto">Auto-attacker</a>
   <a href="#defend">Defend &amp; retest</a><a href="#learn">Knowledge graph</a><a href="#log">Logbook</a><a href="#incidents">Real incidents</a>
@@ -155,12 +155,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:8px 6px;b
  <button class="blue" onclick="incidents()">Find real AI-agent failures</button><div id="inc" style="font-size:13px;margin-top:10px"></div></div></section>
 
 <script src="https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
-<script async crossorigin="anonymous" data-clerk-publishable-key="pk_test_Y29ycmVjdC13YXJ0aG9nLTYxNTEuY2xlcmsuYWNjb3VudHMuZGV2JA"
- src="https://correct-warthog-6151.clerk.accounts.dev/npm/@clerk/clerk-js@5/dist/clerk.browser.js"></script>
-<script>
-window.addEventListener('load',async()=>{try{await Clerk.load();if(Clerk.user){const n=Clerk.user.firstName||Clerk.user.primaryEmailAddress?.emailAddress||'';
- const o=document.getElementById('a-owner');if(o&&(!o.value||o.value==='demo'))o.value=n;Clerk.mountUserButton(document.getElementById('user'))}else{document.getElementById('user').innerHTML='<a href="/" class="small">Sign in</a>'}}catch(e){}});
-</script>
+
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));

@@ -1,7 +1,6 @@
 "use client";
 import Link from "next/link";
 import { motion } from "motion/react";
-import { UserMenu } from "@/components/user-menu";
 import { Business } from "@/components/business";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -34,7 +33,6 @@ export default function Landing() {
           Poka<span className="text-red">.</span>
         </b>
         <span className="flex-1" />
-          <UserMenu />
         <Link href="/bench" className={cn(buttonVariants({ variant: "outline" }), "")}>Open the bench</Link>
       </header>
 

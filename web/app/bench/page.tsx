@@ -3,7 +3,6 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { UserMenu } from "@/components/user-menu";
 import { BookOpen, Bot, Globe, Network, RotateCcw, Settings2, Shield, Swords } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { api, agentName, type Rule, type State } from "@/lib/api";
@@ -154,7 +153,6 @@ function Bench() {
           >
             Reset demo
           </Button>
-          <UserMenu />
         </div>
       </header>
 

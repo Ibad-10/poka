@@ -31,8 +31,7 @@ h2{font-size:13px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em
   <p class="lead">AI agents now open doors, run heaters and drive home robots. Poka attacks them the way real attackers will, through their eyes and inputs, shows what they <b>physically</b> did on real hardware, and proves every fix by replaying past attacks.</p>
   <p><a class="btn go" href="/app#setup">Set up your agent and try to break it</a> &nbsp; <a class="btn" href="/app#auto">Watch an AI attack one</a></p>
  </div>
- <div class="card"><div id="signin"><p class="small">Loading sign-in…</p></div>
-  <p class="small" style="margin-top:10px">No account? <a href="/app">Continue as a guest</a>.</p></div>
+ <div class="card"><p><b>Try it now.</b> No account needed.</p><p><a class="btn go" href="/app#setup">Open the bench</a></p></div>
 </div>
 
 <h2>How it works</h2>
@@ -55,19 +54,4 @@ h2{font-size:13px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em
 <div class="card"><p class="lead" style="margin:0">Telling the AI "don't obey notes" did not stop the sticky note. A rule on the chip next to the lock did: the AI still tried to unlock, and the board refused. <b>You can't secure an AI with a prompt. The final say on any physical action belongs on the device.</b></p></div>
 <p class="small" style="margin-top:28px"><b>Why "Poka"?</b> From poka-yoke, the car-factory practice of making the wrong action physically impossible. We do that for AI. · Built at Build Circuit, 28 Nov 2026. Brain: gemma3:4b on the edge. Eyes: Raspberry Pi. Body: Axiometa Genesis Mini.</p>
 </div>
-<script async crossorigin="anonymous" data-clerk-publishable-key="pk_test_Y29ycmVjdC13YXJ0aG9nLTYxNTEuY2xlcmsuYWNjb3VudHMuZGV2JA"
- src="https://correct-warthog-6151.clerk.accounts.dev/npm/@clerk/clerk-js@5/dist/clerk.browser.js" type="text/javascript"></script>
-<script>
-window.addEventListener('load', async () => {
- const box = document.getElementById('signin');
- try {
-  await Clerk.load();
-  if (Clerk.user) {
-   box.innerHTML = `<p><b>Signed in as ${Clerk.user.firstName || Clerk.user.primaryEmailAddress?.emailAddress || 'you'}</b></p><p><a class="btn go" href="/app#setup">Go to the bench</a></p>`;
-  } else {
-   box.innerHTML = '';
-   Clerk.mountSignIn(box, { forceRedirectUrl: location.origin + '/app#setup', signUpForceRedirectUrl: location.origin + '/app#setup' });
-  }
- } catch (e) { box.innerHTML = '<p class="small">Sign-in unavailable right now.</p>'; }
-});
-</script></body></html>
+</body></html>

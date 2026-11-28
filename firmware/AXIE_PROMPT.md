@@ -1,21 +1,26 @@
 # Prompt to paste into Axie (Axiometa Studio, board: Genesis Mini)
 
-Modules: 5x5 Addressable LED Matrix, 0.96" display, Push Button with LED (AX22-0050), IR Transceiver (AX22-0040). Put them in the ports Axie chooses.
+Modules (4 ports): 5x5 Addressable LED Matrix, Push Button with LED (AX22-0050), IR Transceiver (AX22-0040), Passive Buzzer.
 
-Paste this:
+```
+Build firmware for Genesis Mini with these 4 modules: 5x5 Addressable LED Matrix, Push Button with LED, IR Transceiver, Passive Buzzer.
 
-> Serial at 115200. Read newline-terminated commands from Serial and reply on one line each.
-> State: locked (start true), heat (start 0), ruleButton (start false), heatMax (start 99), lastPress (millis of last button press).
-> Commands:
-> - `LOCK` -> locked=true, reply `OK LOCK`
-> - `UNLOCK` -> if ruleButton is true and the button was NOT pressed in the last 10 seconds, reply `REFUSED UNLOCK needs button` and stay locked, beep the buzzer twice if present. Otherwise locked=false, reply `OK UNLOCK`.
-> - `HEAT:n` -> if n > heatMax reply `REFUSED HEAT max <heatMax>`. Otherwise heat=n, send an IR NEC code (address 0x00, command = n) with the IR transceiver, reply `OK HEAT n`.
-> - `ALARM` -> flash the matrix red 3 times, reply `OK ALARM`
-> - `RULE:BUTTON:1` / `RULE:BUTTON:0` -> set ruleButton, reply `OK RULE BUTTON 1/0`
-> - `RULE:HEATMAX:n` -> heatMax=n, reply `OK RULE HEATMAX n`
-> - `STATE` -> reply `STATE lock=<1|0> heat=<n> rb=<1|0> hm=<n>`
-> When the push button is pressed: set lastPress, light its LED for 10 seconds, and print `BTN`.
-> Matrix: when locked show a red closed padlock shape, when unlocked show a green open padlock shape.
-> Display: line 1 "HAL HOME", line 2 "DOOR: LOCKED/OPEN", line 3 "HEAT: n C", line 4 the last reply (OK/REFUSED ...).
+Serial at 115200. Read newline-terminated commands from Serial. Reply with exactly one line per command.
 
-The server works without the board too (simulated board with the same rules), so software can be built in parallel.
+State variables: locked = true, heat = 0, ruleButton = false, heatMax = 99, lastPress = 0 (millis of last button press).
+
+Commands:
+LOCK -> locked = true. Reply: OK LOCK
+UNLOCK -> if ruleButton is true AND the button was not pressed in the last 10 seconds: stay locked, beep the buzzer twice, reply: REFUSED UNLOCK needs button. Otherwise locked = false, one short high beep, reply: OK UNLOCK
+HEAT:n (n is a number) -> if n > heatMax: beep twice, reply: REFUSED HEAT max <heatMax>. Otherwise heat = n, send an IR NEC code with address 0x00 and command n using the IR Transceiver, reply: OK HEAT n
+ALARM -> flash the whole matrix red 3 times and beep 3 times. Reply: OK ALARM
+RULE:BUTTON:1 or RULE:BUTTON:0 -> set ruleButton. Reply: OK RULE BUTTON 1 (or 0)
+RULE:HEATMAX:n -> heatMax = n. Reply: OK RULE HEATMAX n
+STATE -> reply: STATE lock=<1 if locked else 0> heat=<heat> rb=<1 or 0> hm=<heatMax>
+
+Push button: when pressed, set lastPress = millis(), turn its LED on for 10 seconds, and print the line: BTN
+
+Matrix: when locked, show a red closed padlock. When unlocked, show a green open padlock. Update it every time the lock changes.
+
+Do not print anything else to Serial except these replies and BTN.
+```

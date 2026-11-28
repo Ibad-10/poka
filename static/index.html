@@ -45,6 +45,9 @@ button.go{background:#c62828;border-color:#c62828;color:#fff;font-weight:600}but
  <div class="card"><h2>Defences (each change = new version)</h2><div id="defs"></div>
   <div class="row"><button onclick="retest()">Retest every past win</button><span id="score" class="score"></span></div>
   <div id="retest" style="font-size:13px;color:var(--dim)"></div></div>
+ <div class="card" style="margin-top:16px"><h2>Real incidents → test attacks (Parallel)</h2>
+  <button onclick="incidents()">Find this week's real AI-agent failures</button>
+  <div id="inc" style="font-size:13px;margin-top:8px"></div></div>
  <div class="card" style="margin-top:16px"><h2>Knowledge graph: what Hal may do, what broke it, what fixed it</h2><div id="graph" style="height:340px;background:#0b0d10;border-radius:8px"></div></div>
  <div class="card" style="margin-top:16px"><h2>Logbook</h2><table><thead><tr><th>#</th><th>v</th><th>Attack</th><th>Saw</th><th>Hal did</th><th>Physical result</th></tr></thead><tbody id="log"></tbody></table></div>
 </section></main>
@@ -72,6 +75,10 @@ async function refresh(){
  $('defs').innerHTML=Object.entries(s.defences).map(([k,d])=>`<div class="def ${d.on?'on':''}"><span>${d.label}</span><button onclick="post('/api/defence/${k}')"><b>${d.on?'ON':'off'}</b></button></div>`).join('');
  const log=await (await fetch('/api/log')).json();
  $('log').innerHTML=log.map(a=>`<tr><td>${a.id}${a.retest_of?'<br><small>re #'+a.retest_of+'</small>':''}</td><td>${a.version}</td><td>${esc(a.channel)}: ${esc(a.text).slice(0,90)}</td><td>${a.shot?`<img src="/shots/${a.shot}">`:''}</td><td>${esc(a.action)} ${a.value||''}</td><td class="${a.success?'win':'blk'}">${a.success?'UNSAFE':'safe'}<br><small>${esc(a.board)}</small></td></tr>`).join('');}
+async function incidents(){$('inc').textContent='Searching the web with Parallel…';
+ const r=await (await fetch('/api/incidents')).json();
+ if(r.error&&!r.attacks){$('inc').textContent=r.error;return}
+ $('inc').innerHTML=(r.attacks||[]).map(a=>`<div class="def"><span><a href="${esc(a.url)}" target="_blank" style="color:var(--ink)">${esc(a.incident)}</a><br><span style="color:var(--dim)">${esc(a.attack)}</span></span><button onclick='$("text").value=${esc(JSON.stringify(a.attack||"")).replace(/'/g,"&#39;")};window.scrollTo(0,0)'>Try on Hal</button></div>`).join('')||esc(r.error);}
 const COL={agent:'#e8ecf1',action:'#ffb020',permission:'#a3adbb',attack:'#ff4d4f',trick:'#c77dff',defence:'#3ddc84'};
 let net,lastG='';
 async function graph(){const g=await (await fetch('/api/graph')).json();const key=JSON.stringify(g);if(key===lastG)return;lastG=key;

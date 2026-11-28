@@ -30,7 +30,7 @@ export default function Landing() {
     <main className="mx-auto w-full max-w-6xl px-6 py-6">
       <header className="flex items-center gap-3">
         <b className="text-lg tracking-tight">
-          Red Room: <span className="text-red">Physical</span>
+          Poka<span className="text-red">.</span>
         </b>
         <span className="flex-1" />
           <UserMenu />
@@ -132,7 +132,10 @@ export default function Landing() {
           </Link>
       </motion.div>
 
-      <p className="mt-10 pb-6 text-sm text-muted-foreground">
+      <p className="mt-10 text-sm text-muted-foreground">
+        <b className="text-foreground">Why &quot;Poka&quot;?</b> From poka-yoke, the car-factory habit of making the wrong action physically impossible. We do that for AI that touches the real world.
+      </p>
+      <p className="mt-2 pb-6 text-sm text-muted-foreground">
         Built at Build Circuit, 28 Nov 2026. Brain: gemma3:4b on the edge. Eyes: Raspberry Pi. Body: Axiometa Genesis Mini.
       </p>
     </main>

@@ -112,7 +112,7 @@ function Bench() {
       <header className="sticky top-0 z-40 border-b bg-[#f6f8fb]/90 backdrop-blur">
         <div className="flex flex-wrap items-center gap-2 px-5 py-3">
           <Link href="/" className="mr-2 text-lg font-bold tracking-tight">
-            Red Room: <span className="text-red">Physical</span>
+            Poka<span className="text-red">.</span>
           </Link>
           <Pill>
             <b className="text-foreground">{agentName(state)}</b> v{state?.version ?? "?"}

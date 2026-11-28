@@ -284,10 +284,12 @@ export function Auto({ state, refresh, flash }: BenchProps) {
 const CHIP_TYPES = [
   { v: "REQBTN", l: "needs the physical button" },
   { v: "BLOCK", l: "is blocked" },
-  { v: "MAX", l: "has a max value" },
-  { v: "QUIET", l: "is off at night" },
-  { v: "RATE", l: "is rate limited" },
+  { v: "MAX", l: "is capped at (°C)" },
+  { v: "QUIET", l: "is off between" },
+  { v: "RATE", l: "is limited to N per minute" },
 ];
+const ACTIONS: [string, string][] = [["UNLOCK", "Unlock door"], ["LOCK", "Lock door"], ["HEAT", "Heater"], ["ALARM", "Alarm"]];
+const toMin = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
 
 type Retest = { version: number; total: number; blocked: number; results: { attack: number; text: string; blocked: boolean; board: string; say: string }[] };
 
@@ -297,6 +299,8 @@ export function Defences({ state, rules, refresh, flash }: BenchProps) {
   const [action, setAction] = useState("UNLOCK");
   const [type, setType] = useState("REQBTN");
   const [param, setParam] = useState("");
+  const [from, setFrom] = useState("22:00");
+  const [to, setTo] = useState("07:00");
   const [rt, setRt] = useState<Retest | null>(null);
   const [testing, setTesting] = useState(false);
   const [err, setErr] = useState("");
@@ -348,22 +352,41 @@ export function Defences({ state, rules, refresh, flash }: BenchProps) {
           </div>
           <div className="text-sm font-medium">Add a chip rule</div>
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <select value={action} onChange={(e) => setAction(e.target.value)} className="h-8 rounded-lg border bg-white px-2">
-              {["UNLOCK", "HEAT", "ALARM", "LOCK"].map((a) => (
-                <option key={a}>{a}</option>
+            <select
+              value={action}
+              onChange={(e) => {
+                setAction(e.target.value);
+                if (type === "MAX" && e.target.value !== "HEAT") setType("REQBTN");
+              }}
+              className="h-8 rounded-lg border bg-white px-2"
+            >
+              {ACTIONS.map(([v, l]) => (
+                <option key={v} value={v}>
+                  {l}
+                </option>
               ))}
             </select>
             <select value={type} onChange={(e) => setType(e.target.value)} className="h-8 rounded-lg border bg-white px-2">
-              {CHIP_TYPES.map((t) => (
+              {CHIP_TYPES.filter((t) => t.v !== "MAX" || action === "HEAT").map((t) => (
                 <option key={t.v} value={t.v}>
                   {t.l}
                 </option>
               ))}
             </select>
             {(type === "MAX" || type === "RATE") && (
-              <Input value={param} onChange={(e) => setParam(e.target.value)} placeholder={type === "MAX" ? "24" : "per min"} className="w-20 bg-white" />
+              <Input type="number" value={param} onChange={(e) => setParam(e.target.value)} placeholder={type === "MAX" ? "24" : "2"} className="w-20 bg-white" />
             )}
-            <Button className="bg-green hover:bg-green/90" onClick={() => add({ kind: "chip", action, type, param, on: true })}>
+            {type === "QUIET" && (
+              <>
+                <Input type="time" value={from} onChange={(e) => setFrom(e.target.value)} className="w-28 bg-white" />
+                and
+                <Input type="time" value={to} onChange={(e) => setTo(e.target.value)} className="w-28 bg-white" />
+              </>
+            )}
+            <Button className="bg-green hover:bg-green/90" disabled={(type === "MAX" || type === "RATE") && !param}
+              onClick={() =>
+                add({ kind: "chip", action, type, param: type === "QUIET" ? `${toMin(from)}-${toMin(to)}` : type === "MAX" || type === "RATE" ? param : "", on: true })
+              }>
               Add
             </Button>
           </div>

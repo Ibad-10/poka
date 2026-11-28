@@ -241,6 +241,10 @@ def index():
 def attack_page():
     return FileResponse(ROOT / "static" / "attack.html")
 
+@app.get("/pi_cam.py")
+def pi_script():  # lets the Pi download its camera script straight from this laptop
+    return FileResponse(ROOT / "pi" / "pi_cam.py", media_type="text/plain")
+
 @app.get("/frame.jpg")
 def frame():
     jpg = cam.jpeg()

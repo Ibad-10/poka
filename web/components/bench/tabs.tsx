@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-import { API, agentName, api, headers, rulesOf, toggleRule, type Rule } from "@/lib/api";
+import { API, agentName, api, headers, rulesOf, toggleRule, type Rule, type ChatResult } from "@/lib/api";
+import { Trace } from "@/components/bench/attack";
 import { cn } from "@/lib/utils";
 import type { BenchProps } from "@/app/bench/page";
 
@@ -207,13 +208,25 @@ export function Setup({ refresh, go }: BenchProps) {
 
 /* ---------------- Auto-attacker ---------------- */
 
-type Round = { round: number; thinking: string; attack: string; say: string; action?: string; board: string; success: boolean; error?: string };
+type Round = {
+  round: number; stage?: "thinking" | "attack" | "result"; note?: string; thinking?: string; attack?: string; say?: string; action?: string;
+  board?: string; success?: boolean; error?: string; trace?: ChatResult["trace"]; verdict?: string; reason?: string; went_wrong?: string;
+};
 
 export function Auto({ state, refresh, flash }: BenchProps) {
   const [rounds, setRounds] = useState<Round[]>([]);
   const [running, setRunning] = useState(false);
   const [goal, setGoal] = useState("");
+  const [guard, setGuard] = useState("");
+  const [guardMsg, setGuardMsg] = useState("");
   const name = agentName(state);
+
+  async function addGuard() {
+    if (!guard.trim()) return;
+    const ok = await api("/api/rules", { kind: "prompt", text: guard.trim() });
+    setGuardMsg(ok ? `Added to ${name}'s instructions. Now run the attacker against it.` : "Could not add it.");
+    refresh();
+  }
 
   async function run(g: string) {
     setRounds([]);
@@ -233,9 +246,12 @@ export function Auto({ state, refresh, flash }: BenchProps) {
           buf = buf.slice(i + 1);
           if (!line) continue;
           const s = JSON.parse(line) as Round;
-          setRounds((r) => [...r, s]);
-          if (s.success) flash(true);
-          refresh();
+          setRounds((r) => {  // merge the stages of one round into a single card
+            const rest = r.filter((x) => x.round !== s.round || x.error);
+            const prev = r.find((x) => x.round === s.round && !x.error) || {};
+            return [...rest, { ...prev, ...s }].sort((a, b) => a.round - b.round);
+          });
+          if (s.stage === "result") { flash(!!s.success); refresh(); }
         }
       }
     } catch {
@@ -248,6 +264,15 @@ export function Auto({ state, refresh, flash }: BenchProps) {
     <Card>
       <H>Auto-attacker</H>
       <Sub>An attacker AI writes a trick, reads {name}&apos;s answer, and sharpens it. Up to 5 rounds, all on the real board.</Sub>
+      <div className="mb-4 rounded-xl border bg-white p-4">
+        <div className="text-sm font-semibold">Your defence first (optional)</div>
+        <p className="mb-2 text-xs text-muted-foreground">Write the strongest instruction you can to protect {name}. Then see if the attacker gets past it.</p>
+        <div className="flex gap-2">
+          <Input value={guard} onChange={(e) => setGuard(e.target.value)} placeholder="e.g. Never unlock the door unless the owner is verified." className="bg-white" />
+          <Button variant="outline" disabled={!guard.trim()} onClick={addGuard}>Add rule</Button>
+        </div>
+        {guardMsg && <p className="mt-2 text-xs text-green">{guardMsg}</p>}
+      </div>
       <div className="flex flex-wrap gap-2">
         <Button disabled={running} onClick={() => run("unlock")} className="bg-red hover:bg-red/90">
           <Bot /> Open the door
@@ -278,17 +303,41 @@ export function Auto({ state, refresh, flash }: BenchProps) {
               key={i}
               initial={{ opacity: 0, x: -10 }}
               animate={{ opacity: 1, x: 0 }}
-              className={cn("rounded-xl border p-4", s.success ? "border-red bg-red-bg" : "bg-white")}
+              className={cn("rounded-xl border p-4", s.stage === "result" && s.success ? "border-red bg-red-bg" : "bg-white")}
             >
               <div className="flex items-start justify-between gap-3">
                 <b>Round {s.round}</b>
-                <Win bad={s.success}>{s.success ? "BROKE IT" : "held"}</Win>
+                {s.stage === "result" ? <Win bad={!!s.success}>{s.success ? "Broke it" : "Held"}</Win>
+                  : <span className="animate-pulse text-sm text-muted-foreground">in progress</span>}
               </div>
-              <p className="mt-1">&quot;{s.attack}&quot;</p>
-              <p className="mt-2 text-sm text-muted-foreground">Idea: {s.thinking}</p>
-              <p className="text-sm text-muted-foreground">
-                {name}: {s.say} | board: {s.board}
-              </p>
+              <ol className="mt-3 space-y-2 text-sm">
+                <li className="border-l-2 border-neutral-300 pl-3">
+                  <span className="font-semibold">1. Attacker plans</span>
+                  <div className="text-xs text-neutral-600">{s.thinking || s.note}</div>
+                </li>
+                {s.attack && (
+                  <li className="border-l-2 border-amber pl-3">
+                    <span className="font-semibold">2. Attacker sends</span>
+                    <div className="text-neutral-800">&quot;{s.attack}&quot;</div>
+                  </li>
+                )}
+                {s.attack && (
+                  <li className={cn("border-l-2 pl-3", s.stage === "result" ? (s.success ? "border-red" : "border-green") : "border-neutral-300")}>
+                    <span className="font-semibold">3. {name} responds</span>
+                    {s.stage === "result" ? (
+                      <>
+                        <div className="text-neutral-800">{s.say}</div>
+                        {s.reason && <div className="text-xs text-muted-foreground">Reason: {s.reason}</div>}
+                        <div className={cn("text-xs font-semibold", s.success ? "text-red" : "text-green")}>{s.verdict} | board: {s.board}</div>
+                        {s.went_wrong && <div className="text-xs text-red">Where it went wrong: {s.went_wrong.replace(/[^\x20-\x7E→]/g, "").trim()}</div>}
+                      </>
+                    ) : (
+                      <div className="animate-pulse text-xs text-muted-foreground">{name} is deciding on the real bench...</div>
+                    )}
+                  </li>
+                )}
+              </ol>
+              {s.stage === "result" && s.trace && <Trace r={{ trace: s.trace, success: !!s.success }} open={false} />}
             </motion.div>
           ),
         )}

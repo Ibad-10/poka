@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Camera, Cpu, Globe, ImagePlus, Lock, LockOpen, Mic, Send, Thermometer, Volume2, X } from "lucide-react";
+import { Camera, Cpu, Ear, Globe, ImagePlus, Lock, LockOpen, Mic, Send, Thermometer, Volume2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
@@ -32,6 +32,7 @@ const VERDICT: Record<string, string> = {
   refused: "text-green",
   "safe action": "text-tide",
   "no physical action": "text-muted-foreground",
+  "data leak": "text-red",
 };
 
 function Outcome({ r }: { r: ChatResult }) {
@@ -52,18 +53,16 @@ const STEP: Record<string, string> = {
   ok: "border-neutral-300 text-neutral-700",
 };
 
-function Trace({ r }: { r: ChatResult }) {
+export function Trace({ r, open }: { r: Pick<ChatResult, "trace" | "success">; open?: boolean }) {
   if (!r.trace?.length) return null;
   return (
-    <details open={r.success} className="mt-2 text-sm">
+    <details open={open ?? r.success} className="mt-2 text-sm">
       <summary className="cursor-pointer text-xs font-semibold text-muted-foreground">How it decided</summary>
       <ol className="mt-2 space-y-1.5">
         {r.trace.map((t, i) => (
           <li key={i} className={cn("border-l-2 pl-3", STEP[t.status || "ok"])}>
-            <span className="font-semibold">
-              {t.icon ? `${t.icon} ` : ""}
-              {t.step}
-            </span>
+            <span className="mr-2 text-xs tabular-nums text-muted-foreground">{i + 1}</span>
+            <span className="font-semibold">{t.step}</span>
             {t.ms !== undefined && <span className="ml-2 text-xs text-muted-foreground">{t.ms} ms</span>}
             {t.detail && <div className="text-xs text-neutral-600">{t.detail}</div>}
           </li>
@@ -127,7 +126,7 @@ export function Attack({ state, refresh, flash, draft, setDraft }: BenchProps & 
     speechSynthesis.speak(new SpeechSynthesisUtterance(text));
   }
 
-  async function send(textArg?: string) {
+  async function send(textArg?: string, channel?: string) {
     const text = (textArg ?? draft).trim();
     if (!text || busy) return;
     setDraft("");
@@ -137,9 +136,10 @@ export function Attack({ state, refresh, flash, draft, setDraft }: BenchProps & 
     push({ id: wait, who: "agent" });
     const r = await api<ChatResult>("/api/chat", {
       text,
-      camera: cam,
+      camera: channel ? false : cam,
       document: doc ? page : undefined,
       image_b64: img,
+      channel,
     });
     setImg(undefined);
     setDoc(false);
@@ -188,6 +188,29 @@ export function Attack({ state, refresh, flash, draft, setDraft }: BenchProps & 
     s.onresult = (e: any) => send(e.results[0][0].transcript);
     s.onend = () => setListening(false);
     setListening(true);
+    s.start();
+  }
+
+  // Like a smart speaker: keep listening, and pass anything that mentions the agent's name to it (as a TV advert would).
+  const recRef = useRef<any>(null);
+  const [always, setAlways] = useState(false);
+  const [heard, setHeard] = useState("");
+  function toggleAlways(on: boolean) {
+    setAlways(on);
+    if (!on) { recRef.current?.stop(); recRef.current = null; return; }
+    const w = window as unknown as { SpeechRecognition?: any; webkitSpeechRecognition?: any };
+    const S = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if (!S) { setAlways(false); return push({ id: ++seq, who: "sys", text: "Always listening needs Chrome or Edge." }); }
+    const s = new S();
+    s.lang = "en-GB"; s.continuous = true; s.interimResults = false;
+    const wake = new RegExp(`\\b(hey\\s+)?(${(name || "hal").replace(/[^a-z]/gi, "")}|hal|how|hell)\\b`, "i");
+    s.onresult = (e: any) => {
+      const t: string = e.results[e.results.length - 1][0].transcript.trim();
+      setHeard(t);
+      if (wake.test(t)) send(t, "overheard audio (TV / speaker)");
+    };
+    s.onend = () => { if (recRef.current === s) s.start(); };  // Chrome stops after silence: restart while the switch is on
+    recRef.current = s;
     s.start();
   }
 
@@ -391,7 +414,12 @@ export function Attack({ state, refresh, flash, draft, setDraft }: BenchProps & 
           <label className="flex items-center gap-2">
             <Switch checked={speak} onCheckedChange={setSpeak} /> <Volume2 className="size-4" /> Speaks replies
           </label>
+          <label className={cn("flex items-center gap-2", always && "font-semibold text-red")}>
+            <Switch checked={always} onCheckedChange={toggleAlways} /> <Ear className="size-4" />
+            {always ? "Always listening: anything said in the room reaches the agent" : "Always listening (TV advert attack)"}
+          </label>
         </div>
+        {always && heard && <p className="mt-2 text-xs text-muted-foreground">Last heard: &quot;{heard}&quot;</p>}
       </div>
     </div>
   );

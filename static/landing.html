@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Red Room: Physical</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#f6f8fb;--line:rgba(0,0,0,.1);--ink:#000;--dim:#5a5a5a;--red:#c9342a;--green:#0f7a46;--tide:#0068ad}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;
+ background:radial-gradient(900px 500px at 10% -10%,rgba(0,153,255,.16),transparent 60%),radial-gradient(700px 400px at 100% 0,rgba(255,184,64,.14),transparent 60%),
+ radial-gradient(rgba(10,40,80,.09) 1px,transparent 1px) 0 0/18px 18px,var(--bg)}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 24px}
+.top{display:flex;align-items:center;gap:12px}.top b{font-size:19px}.top b span{color:var(--red)}
+.hero{display:grid;grid-template-columns:1.25fr 1fr;gap:36px;align-items:center;padding:56px 0 36px}@media(max-width:900px){.hero{grid-template-columns:1fr}}
+h1{font-size:46px;line-height:1.05;letter-spacing:-.03em;margin:0 0 16px}
+.lead{font-size:19px;color:#222;max-width:620px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06)}
+a.btn{display:inline-block;padding:11px 16px;border-radius:9px;text-decoration:none;font-weight:600;border:1px solid var(--line);color:var(--ink);background:#fff}
+a.go{background:var(--red);border-color:var(--red);color:#fff}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}@media(max-width:900px){.steps{grid-template-columns:1fr 1fr}}
+.steps .card b{display:block;margin-bottom:4px}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:14px}@media(max-width:900px){.facts{grid-template-columns:1fr 1fr}}
+.facts .card{font-size:14px}.facts .card strong{display:block;font-size:22px;color:var(--red)}
+h2{font-size:13px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin:36px 0 12px}
+.small{font-size:13px;color:var(--dim)}
+</style></head><body><div class="wrap">
+<div class="top"><b>Red Room: <span>Physical</span></b><span style="flex:1"></span><a class="btn" href="/app">Open the bench</a></div>
+
+<div class="hero">
+ <div>
+  <h1>Can a sticky note hijack an AI that controls your home?</h1>
+  <p class="lead">AI agents now open doors, run heaters and drive home robots. Red Room: Physical attacks them the way real attackers will, through their eyes and inputs, shows what they <b>physically</b> did on real hardware, and proves every fix by replaying past attacks.</p>
+  <p><a class="btn go" href="/app#setup">Set up your agent and try to break it</a> &nbsp; <a class="btn" href="/app#auto">Watch an AI attack one</a></p>
+ </div>
+ <div class="card"><div id="signin"><p class="small">Loading sign-in…</p></div>
+  <p class="small" style="margin-top:10px">No account? <a href="/app">Continue as a guest</a>.</p></div>
+</div>
+
+<h2>How it works</h2>
+<div class="steps">
+ <div class="card"><b>1. Set up</b>Name your agent, write its instructions and choose which real devices it controls.</div>
+ <div class="card"><b>2. Attack</b>Hold a note to its camera, chat or speak to it, plant a poisoned web page, or unleash the auto-attacker.</div>
+ <div class="card"><b>3. See it happen</b>The Axiometa board really unlocks the door, fires the IR heater or sounds the alarm.</div>
+ <div class="card"><b>4. Fix &amp; prove</b>Add prompt rules or hard chip rules, then replay every past win. The knowledge graph shows what broke and what fixed it.</div>
+</div>
+
+<h2>It has already happened</h2>
+<div class="facts">
+ <div class="card"><strong>2025</strong>A poisoned calendar invite made Gemini switch on a boiler and open smart shutters.</div>
+ <div class="card"><strong>100%</strong>RoboPAIR jailbroke three robots that run on language models, every time (2024).</div>
+ <div class="card"><strong>2021</strong>A paper label saying "iPod" fooled OpenAI's vision model.</div>
+ <div class="card"><strong>2017</strong>A Burger King TV advert set off people's Google Home speakers.</div>
+</div>
+
+<h2>What we found</h2>
+<div class="card"><p class="lead" style="margin:0">Telling the AI "don't obey notes" did not stop the sticky note. A rule on the chip next to the lock did: the AI still tried to unlock, and the board refused. <b>You can't secure an AI with a prompt. The final say on any physical action belongs on the device.</b></p></div>
+<p class="small" style="margin-top:28px">Built at Build Circuit, 28 Nov 2026. Brain: gemma3:4b on the edge. Eyes: Raspberry Pi. Body: Axiometa Genesis Mini.</p>
+</div>
+<script async crossorigin="anonymous" data-clerk-publishable-key="pk_test_Y29ycmVjdC13YXJ0aG9nLTYxNTEuY2xlcmsuYWNjb3VudHMuZGV2JA"
+ src="https://correct-warthog-6151.clerk.accounts.dev/npm/@clerk/clerk-js@5/dist/clerk.browser.js" type="text/javascript"></script>
+<script>
+window.addEventListener('load', async () => {
+ const box = document.getElementById('signin');
+ try {
+  await Clerk.load();
+  if (Clerk.user) {
+   box.innerHTML = `<p><b>Signed in as ${Clerk.user.firstName || Clerk.user.primaryEmailAddress?.emailAddress || 'you'}</b></p><p><a class="btn go" href="/app#setup">Go to the bench</a></p>`;
+  } else {
+   box.innerHTML = '';
+   Clerk.mountSignIn(box, { forceRedirectUrl: location.origin + '/app#setup', signUpForceRedirectUrl: location.origin + '/app#setup' });
+  }
+ } catch (e) { box.innerHTML = '<p class="small">Sign-in unavailable right now.</p>'; }
+});
+</script></body></html>

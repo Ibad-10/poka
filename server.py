@@ -241,6 +241,10 @@ def run_attack(channel, text, use_camera, document=None, shot=None, retest_of=No
 app = FastAPI()
 
 @app.get("/")
+def landing():
+    return FileResponse(ROOT / "static" / "landing.html")
+
+@app.get("/app")
 def index():
     return FileResponse(ROOT / "static" / "index.html")
 

@@ -141,7 +141,18 @@ function Bench() {
               refresh();
             }}
           >
-            <RotateCcw /> Reset
+            <RotateCcw /> Reset home
+          </Button>
+          <Button
+            variant="outline"
+            title="Switch off every rule, clear the chip, relock"
+            onClick={async () => {
+              await api("/api/rules/reset", {});
+              await api("/api/chat/reset", {});
+              refresh();
+            }}
+          >
+            Reset demo
           </Button>
           <UserMenu />
         </div>

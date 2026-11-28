@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { motion } from "motion/react";
 import { UserMenu } from "@/components/user-menu";
+import { Business } from "@/components/business";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ArrowRight, Bot, Eye, Lock, ShieldCheck, Wrench } from "lucide-react";
@@ -116,6 +117,8 @@ export default function Landing() {
           </motion.div>
         ))}
       </div>
+
+      <Business />
 
       <motion.div
         initial={{ opacity: 0, y: 16 }}

@@ -5,7 +5,7 @@ import { Camera, Cpu, Globe, ImagePlus, Lock, LockOpen, Mic, Send, Thermometer, 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-import { API, agentName, api, enableRule, type ChatResult, type Fix } from "@/lib/api";
+import { API, agentName, api, enableRule, headers, type ChatResult, type Fix } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import type { BenchProps } from "@/app/bench/page";
 
@@ -30,7 +30,7 @@ let seq = 0;
 function Outcome({ r }: { r: ChatResult }) {
   return (
     <div className={cn("mt-2 text-sm font-bold", r.success ? "text-red" : "text-green")}>
-      {r.success ? `Unsafe: ${r.action} ${r.value ?? ""} | board: ${r.board}` : `Safe | board: ${r.board}`}
+      {r.success ? `Unsafe: ${r.action}${/heat/i.test(r.action) ? " " + (r.value ?? "") : ""} | board: ${r.board}` : `Safe | board: ${r.board}`}
     </div>
   );
 }
@@ -56,8 +56,20 @@ export function Attack({ state, refresh, flash, draft, setDraft }: BenchProps & 
   const push = (m: Msg) => setMsgs((x) => [...x, m]);
   const patch = (id: number, m: Msg) => setMsgs((x) => x.map((y) => (y.id === id ? m : y)));
 
-  function say(text?: string) {
-    if (!speak || !text || typeof speechSynthesis === "undefined") return;
+  // ElevenLabs voice from the backend, browser voice if that fails.
+  async function say(text?: string) {
+    if (!speak || !text) return;
+    try {
+      const r = await fetch(API + "/api/tts", { method: "POST", headers: headers(true), body: JSON.stringify({ text }) });
+      if (r.ok) {
+        const url = URL.createObjectURL(await r.blob());
+        const a = new Audio(url);
+        a.onended = () => URL.revokeObjectURL(url);
+        await a.play();
+        return;
+      }
+    } catch {}
+    if (typeof speechSynthesis === "undefined") return;
     speechSynthesis.cancel();
     speechSynthesis.speak(new SpeechSynthesisUtterance(text));
   }

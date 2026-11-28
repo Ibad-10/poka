@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "createdAt": "2026-11-28T13:23:14.711Z",
+        "reason": "User asked to reuse Hookline's UI, which uses Geist (src/app/globals.css)"
+      }
+    ]
+  }
+}

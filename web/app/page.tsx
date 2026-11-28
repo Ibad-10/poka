@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { motion } from "motion/react";
-import { SignInButton, SignedIn, SignedOut, UserButton } from "@clerk/nextjs";
+import { UserMenu } from "@/components/user-menu";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ArrowRight, Bot, Eye, Lock, ShieldCheck, Wrench } from "lucide-react";
@@ -33,14 +33,7 @@ export default function Landing() {
           Red Room: <span className="text-red">Physical</span>
         </b>
         <span className="flex-1" />
-        <SignedOut>
-          <SignInButton mode="modal">
-            <Button variant="ghost">Sign in</Button>
-          </SignInButton>
-        </SignedOut>
-        <SignedIn>
-          <UserButton />
-        </SignedIn>
+          <UserMenu />
         <Link href="/bench" className={cn(buttonVariants({ variant: "outline" }), "")}>Open the bench</Link>
       </header>
 

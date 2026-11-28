@@ -20,6 +20,52 @@ const incidents = [
   { y: "2017", d: "A Burger King TV advert woke up people's Google Home speakers." },
 ];
 
+const faq: { q: string; a: React.ReactNode }[] = [
+  {
+    q: "How does my agent get onto Poka?",
+    a: (
+      <>
+        <p><b>1. Build it here.</b> Write its instructions, pick which devices it controls, and attack it in minutes.</p>
+        <p><b>2. Bring your own agent.</b> Give Poka your agent&apos;s web address. Poka sends it the message, what the camera saw and any web page, your agent replies with the action it wants, and Poka runs that action on the real board. Any model, local or cloud.</p>
+        <p><b>3. Test the real device.</b> Put Poka&apos;s screen, speaker and observer camera in front of your robot or smart speaker. It attacks through its eyes and ears, with no access to your code. (Coming next.)</p>
+      </>
+    ),
+  },
+  {
+    q: "Can strangers attack my agent?",
+    a: (
+      <>
+        <p>Only if you choose. Private agents are attacked by you and your team. Public agents go into the arena, where anyone can try and you can put up a bounty.</p>
+        <p>Attackers can only send messages, notes and pages. Only the owner can change the agent&apos;s rules, and every attempt lands in the owner&apos;s logbook.</p>
+      </>
+    ),
+  },
+  {
+    q: "Which agents is this for?",
+    a: (
+      <p>Anything that turns words into physical actions: home robots like 1X NEO, smart-home assistants (Home Assistant with an LLM, Alexa+, Gemini Home), care robots for older people, and hotel, hospital and warehouse robots with voice control.</p>
+    ),
+  },
+  {
+    q: "Why physical? Software red-teaming exists.",
+    a: (
+      <p>Because the attacker never logs in. They hold up a note, play a TV advert or plant a web page, and the result is a door that opens. Software tools stop at the text. Poka attacks through the senses and records what the hardware actually did.</p>
+    ),
+  },
+  {
+    q: "Isn't the chip rule just an if statement?",
+    a: (
+      <p>Yes, and that's why it holds. The AI can be argued with. The chip can't. The hard part is knowing which rules you need, which is what the attacks, the auto-attacker and the replays find out.</p>
+    ),
+  },
+  {
+    q: "Is it safe to let people attack real hardware?",
+    a: (
+      <p>The bench is a test rig, not a home: the lock is a light, the heater is an IR signal. Chip rules, rate limits and the physical button stay in control at all times.</p>
+    ),
+  },
+];
+
 const up = {
   hidden: { opacity: 0, y: 16 },
   show: (i: number) => ({ opacity: 1, y: 0, transition: { delay: i * 0.08, duration: 0.45 } }),
@@ -42,10 +88,10 @@ export default function Landing() {
             <span className="size-2 animate-pulse rounded-full bg-red" /> Live on real hardware
           </motion.p>
           <motion.h1 variants={up} custom={1} className="text-5xl font-bold leading-[1.05] tracking-tight md:text-6xl">
-            Can a sticky note hijack an AI that controls your <span className="text-red">home</span>?
+            Any AI that can open a door can be talked into <span className="text-red">opening it</span>.
           </motion.h1>
           <motion.p variants={up} custom={2} className="mt-5 max-w-xl text-lg text-neutral-700">
-            AI agents now open doors and run heaters. Attack one here and watch what it physically does. Then fix it and prove the fix.
+            Poka finds the sentence, the sticky note or the web page that does it, on real hardware. Then it puts a rule on the chip that no sentence can get past.
           </motion.p>
           <motion.div variants={up} custom={3} className="mt-8 flex flex-wrap gap-3">
             <Link href="/bench?tab=attack" className={cn(buttonVariants({ size: "lg" }), "h-11 bg-red px-5 text-base hover:bg-red/90")}>
@@ -117,6 +163,27 @@ export default function Landing() {
       </div>
 
       <Business />
+
+      <h2 className="mb-3 mt-14 text-sm font-semibold uppercase tracking-wider text-muted-foreground">Questions you&apos;ll ask</h2>
+      <div className="grid gap-4 md:grid-cols-2">
+        {faq.map((f, i) => (
+          <motion.details
+            key={f.q}
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true }}
+            variants={up}
+            custom={i % 4}
+            className="soft-card group p-5"
+            open={i < 2}
+          >
+            <summary className="cursor-pointer list-none font-semibold">
+              {f.q} <span className="float-right text-muted-foreground group-open:rotate-45 transition">+</span>
+            </summary>
+            <div className="mt-3 space-y-2 text-sm text-neutral-700">{f.a}</div>
+          </motion.details>
+        ))}
+      </div>
 
       <motion.div
         initial={{ opacity: 0, y: 16 }}

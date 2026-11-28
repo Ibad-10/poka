@@ -72,8 +72,8 @@ export function Graph() {
       </div>
       {err && <p className="p-6 text-muted-foreground">Graph unavailable right now.</p>}
       {g && layout && (
-        <div className="overflow-x-auto rounded-lg border bg-[#fbfcfe]">
-          <svg viewBox={`0 0 ${W} ${layout.h}`} className="w-full min-w-[900px]" role="img" aria-label="Knowledge graph">
+        <div className="rounded-lg border bg-[#fbfcfe]">
+          <svg viewBox={`0 0 ${W} ${layout.h}`} className="h-auto w-full" role="img" aria-label="Knowledge graph">
             {COLS.map((c, i) => (
               <text key={c.key} x={layout.colX(i) + 4} y={28} fontSize="12" fontWeight="600" fill="#5a5a5a" letterSpacing=".04em">{c.title.toUpperCase()}</text>
             ))}
@@ -89,7 +89,8 @@ export function Graph() {
             {g.nodes.map((n) => {
               const p = layout.pos[n.id]; if (!p) return null;
               const on = pick === n.id, dim = pick && !on && !related.has(n.id);
-              const label = n.label.length > 30 ? n.label.slice(0, 28) + "..." : n.label;
+              const short = n.label.replace(/needs the physical button/i, "needs the button").replace(/^(UNLOCK|LOCK|HEAT|ALARM) /, (m: string) => m.toLowerCase());
+              const label = short.length > 28 ? short.slice(0, 26) + "..." : short;
               return (
                 <g key={n.id} onClick={() => setPick(on ? null : n.id)} style={{ cursor: "pointer" }} opacity={dim ? 0.3 : 1}>
                   <rect x={p.x} y={p.y} width={NODE_W} height={30} rx={8} fill="#fff" stroke={p.color} strokeWidth={on ? 2.5 : 1.3} />

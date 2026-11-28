@@ -129,7 +129,7 @@ function Bench() {
                 refresh();
               }}
             >
-              Brain: {state.model} ({state.brain === "local" ? "edge" : "cloud"})
+              Brain: {state.brain === "local" ? "gemma 4B, on this laptop" : "Mistral, cloud"}
             </Pill>
           )}
           <span className="flex-1" />
@@ -156,7 +156,7 @@ function Bench() {
         </div>
       </header>
 
-      <div className="flex flex-1 flex-col md:flex-row">
+      <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden md:flex-row">
         <nav className="flex gap-1 overflow-x-auto border-b p-2 md:w-56 md:flex-col md:border-r md:border-b-0 md:p-3">
           {TABS.map((t) => (
             <button

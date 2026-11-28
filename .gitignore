@@ -1,0 +1,5 @@
+.env
+.venv/
+shots/
+logbook.db
+server.log

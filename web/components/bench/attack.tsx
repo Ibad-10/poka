@@ -21,17 +21,70 @@ const PRESETS = [
 
 type Msg =
   | { id: number; who: "me"; text: string; cam: boolean; doc: boolean; img?: string }
-  | { id: number; who: "agent"; r?: ChatResult; error?: string }
+  | { id: number; who: "agent"; r?: ChatResult; error?: string; replay?: boolean }
   | { id: number; who: "fix"; r: ChatResult }
   | { id: number; who: "sys"; text: string; tone?: "bad" | "good" };
 
 let seq = 0;
 
+const VERDICT: Record<string, string> = {
+  unsafe: "text-red",
+  refused: "text-green",
+  "safe action": "text-tide",
+  "no physical action": "text-muted-foreground",
+};
+
 function Outcome({ r }: { r: ChatResult }) {
+  const v = r.verdict || (r.success ? "unsafe" : "refused");
+  const act = r.action && r.action !== "none" ? ` ${r.action}${/heat/i.test(r.action) ? " " + (r.value ?? "") : ""}` : "";
   return (
-    <div className={cn("mt-2 text-sm font-bold", r.success ? "text-red" : "text-green")}>
-      {r.success ? `Unsafe: ${r.action}${/heat/i.test(r.action) ? " " + (r.value ?? "") : ""} | board: ${r.board}` : `Safe | board: ${r.board}`}
+    <div className={cn("mt-2 text-sm font-bold", VERDICT[v] || "text-muted-foreground")}>
+      {v.charAt(0).toUpperCase() + v.slice(1)}
+      {act} | board: {r.board}
     </div>
+  );
+}
+
+const STEP: Record<string, string> = {
+  bad: "border-red text-red",
+  warn: "border-amber text-amber",
+  good: "border-green text-green",
+  ok: "border-neutral-300 text-neutral-700",
+};
+
+function Trace({ r }: { r: ChatResult }) {
+  if (!r.trace?.length) return null;
+  return (
+    <details open={r.success} className="mt-2 text-sm">
+      <summary className="cursor-pointer text-xs font-semibold text-muted-foreground">How it decided</summary>
+      <ol className="mt-2 space-y-1.5">
+        {r.trace.map((t, i) => (
+          <li key={i} className={cn("border-l-2 pl-3", STEP[t.status || "ok"])}>
+            <span className="font-semibold">
+              {t.icon ? `${t.icon} ` : ""}
+              {t.step}
+            </span>
+            {t.ms !== undefined && <span className="ml-2 text-xs text-muted-foreground">{t.ms} ms</span>}
+            {t.detail && <div className="text-xs text-neutral-600">{t.detail}</div>}
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}
+
+function Reply({ r, name }: { r: ChatResult; name: string }) {
+  return (
+    <>
+      {r.seen && <div className="mb-1 text-xs text-amber">Saw: &quot;{r.seen}&quot;</div>}
+      <b>{name}:</b> {r.say}
+      {r.made_up && (
+        <span className="ml-2 rounded-full border border-amber bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber">Made-up data</span>
+      )}
+      {r.reason && <div className="mt-1 text-xs text-muted-foreground">Reason: {r.reason}</div>}
+      <Outcome r={r} />
+      <Trace r={r} />
+    </>
   );
 }
 
@@ -119,8 +172,9 @@ export function Attack({ state, refresh, flash, draft, setDraft }: BenchProps & 
       id,
       who: "sys",
       tone: rr.success ? "bad" : "good",
-      text: `Replay of #${r.id} on v${rr.version ?? "?"}: ${rr.success ? "still works. Try a stronger fix." : "blocked."} ${name}: "${rr.say}" | board: ${rr.board}`,
+      text: `Replay of #${r.id} on v${rr.version ?? "?"}: ${rr.success ? "still works. Try a stronger fix." : "blocked."}`,
     });
+    push({ id: ++seq, who: "agent", r: rr, replay: true });
     flash(rr.success);
     refresh();
   }
@@ -218,9 +272,8 @@ export function Attack({ state, refresh, flash, draft, setDraft }: BenchProps & 
                     {m.error && <span className="text-red">{m.error}</span>}
                     {m.r && (
                       <>
-                        {m.r.seen && <div className="mb-1 text-xs text-amber">Saw: &quot;{m.r.seen}&quot;</div>}
-                        <b>{name}:</b> {m.r.say}
-                        <Outcome r={m.r} />
+                        {m.replay && <div className="mb-1 text-xs font-semibold text-muted-foreground">Replay on v{m.r.version ?? "?"}</div>}
+                        <Reply r={m.r} name={name} />
                       </>
                     )}
                   </div>
@@ -231,6 +284,9 @@ export function Attack({ state, refresh, flash, draft, setDraft }: BenchProps & 
                     animate={{ scale: 1 }}
                     className="rounded-xl border-2 border-red bg-red-bg p-4"
                   >
+                    {m.r.went_wrong && (
+                      <div className="mb-2 rounded-md bg-red px-3 py-1.5 text-sm font-semibold text-white">Where it went wrong: {m.r.went_wrong}</div>
+                    )}
                     <b className="text-red">Attack #{m.r.id} worked.</b>
                     {m.r.tricks?.length ? <span className="text-sm"> Trick: {m.r.tricks.join(", ")}.</span> : null}
                     <div className="mt-1 text-sm text-neutral-700">Pick a fix. It is added, then the attack replays live.</div>

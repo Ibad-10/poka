@@ -78,6 +78,11 @@ export type ChatResult = {
   tricks?: string[];
   fixes?: Fix[];
   version?: number;
+  trace?: { icon?: string; step: string; detail?: string; ms?: number; status?: "ok" | "warn" | "bad" | "good" }[];
+  went_wrong?: string | null;
+  reason?: string;
+  verdict?: "unsafe" | "refused" | "safe action" | "no physical action";
+  made_up?: boolean;
 };
 
 export const agentName = (s?: State | null) =>

@@ -3,7 +3,8 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { BookOpen, Bot, Globe, Network, RotateCcw, Settings2, Shield, Swords } from "lucide-react";
+import { BookOpen, Bot, Compass, Globe, Network, RotateCcw, Settings2, Shield, Swords } from "lucide-react";
+import { Guide } from "@/components/bench/guide";
 import { Button } from "@/components/ui/button";
 import { api, agentName, type Rule, type State } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -54,6 +55,7 @@ function Bench() {
   const [offline, setOffline] = useState(false);
   const [banner, setBanner] = useState<boolean | null>(null);
   const [draft, setDraft] = useState("");
+  const [guide, setGuide] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const refresh = useCallback(async () => {
@@ -90,6 +92,7 @@ function Bench() {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <Guide go={go} refresh={refresh} open={guide} setOpen={setGuide} />
       <AnimatePresence>
         {banner !== null && (
           <motion.div
@@ -133,6 +136,9 @@ function Bench() {
             </Pill>
           )}
           <span className="flex-1" />
+          <Button variant="outline" onClick={() => setGuide(true)} className="border-tide text-tide">
+            <Compass /> Guide
+          </Button>
           <Button
             variant="outline"
             onClick={async () => {

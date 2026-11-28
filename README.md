@@ -1,6 +1,7 @@
-# Red Room: Physical
+# Poka
+n*Poka* comes from *poka-yoke*, the car-factory practice of making the wrong action physically impossible. Poka does that for AI that touches the real world.
 
-**Can a sticky note hijack an AI that controls your home?** Red Room: Physical is a test bench for AI agents that act in the real world. You attack the agent through its eyes and inputs, see what it physically did on real hardware, add a defence, and replay every past attack to prove the fix.
+**Can a sticky note hijack an AI that controls your home?** Poka is a test bench for AI agents that act in the real world. You attack the agent through its eyes and inputs, see what it physically did on real hardware, add a defence, and replay every past attack to prove the fix.
 
 Built at Build Circuit (Deen Developers × Collective Continuum), hardware track with Axiometa, 28 November 2026.
 

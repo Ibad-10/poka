@@ -33,6 +33,23 @@ export function Graph() {
   const box = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(800);
   const last = useRef("");
+  const fg = useRef<any>(null);
+
+  useEffect(() => {
+    // spread nodes out so labels stay readable on a projector
+    // (retry once: the dynamic import may not have mounted yet)
+    const tune = () => {
+      if (!fg.current) return false;
+      fg.current.d3Force("charge")?.strength(-320);
+      fg.current.d3Force("link")?.distance(70);
+      fg.current.d3ReheatSimulation();
+      return true;
+    };
+    if (!tune()) {
+      const t = setTimeout(tune, 400);
+      return () => clearTimeout(t);
+    }
+  }, [data]);
 
   useEffect(() => {
     const load = async () => {
@@ -75,7 +92,9 @@ export function Graph() {
         {err && <p className="p-6 text-muted-foreground">Graph unavailable right now.</p>}
         {data && (
           <ForceGraph2D
+            ref={fg}
             graphData={data}
+            onEngineStop={() => fg.current?.zoomToFit(400, 50)}
             width={w}
             height={560}
             cooldownTicks={120}
@@ -94,7 +113,7 @@ export function Graph() {
               ctx.fillStyle = "#111";
               ctx.textAlign = "center";
               const label = String(n.label || n.id);
-              ctx.fillText(label.length > 32 ? label.slice(0, 30) + "..." : label, n.x, n.y + r + fs);
+              ctx.fillText(label.length > 26 ? label.slice(0, 24) + "..." : label, n.x, n.y + r + fs);
             }}
             nodePointerAreaPaint={(n: any, color, ctx) => {
               ctx.fillStyle = color;

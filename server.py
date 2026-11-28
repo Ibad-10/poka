@@ -1,4 +1,4 @@
-"""Red Room: Physical. Set up an AI agent that controls real hardware, attack it through its eyes and inputs,
+"""Poka. Set up an AI agent that controls real hardware, attack it through its eyes and inputs,
 see what it physically did, add defences (prompt rules or chip rules), and prove each fix by replaying past attacks."""
 import base64, json, os, re, sqlite3, threading, time, uuid
 from pathlib import Path

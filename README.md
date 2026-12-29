@@ -183,7 +183,7 @@ The website pushes these rules to the board. On a refusal the board replies `REF
 | Mistral / Ollama | The agent's brain, the analyst, the attacker |
 | Parallel | Turns this week's real AI-agent incidents into test attacks |
 
-Run it: flash the firmware with Axiometa Studio, `ollama pull gemma3:4b` (optional), put `MISTRAL_API_KEY` (and optionally `PARALLEL_API_KEY`, `ELEVENLABS_API_KEY`) in `.env`, then `python server.py`.
+Run it: flash the firmware with Axiometa Studio, `ollama pull gemma3:4b` (optional), put `MISTRAL_API_KEY` (and optionally `PARALLEL_API_KEY`, `ELEVENLABS_API_KEY`) in `.env`, then `python server.py`. To test your own agent on a local network, list its host in `AGENT_ALLOW_HOSTS` (e.g. `192.168.1.20:9000`); other private addresses are refused. Security checks: `python test_security.py`.
 
 ## Who it is for
 

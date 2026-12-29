@@ -77,11 +77,15 @@ export function Setup({ refresh, go }: BenchProps) {
     setMsg("Saving...");
     const body = { name, owner: owner || "guest", instructions: instr, devices: chosen, endpoint: endpoint.trim() || undefined,
       visibility: priv ? "private" : "public", unsafe: { door_unlock: doorUnlock, heater_max: heatMax, alarm } };
-    let ok = false;
-    const a = await api<Agent>("/api/agents", body);
-    if (a) ok = !!(await api(`/api/agents/${a.id}/activate`, {}));
-    else ok = !!(await api("/api/agent", { name, instructions: instr, devices: chosen, owner: "guest" }));
-    if (!ok) return setMsg("Could not save. Try again.");
+    // Not api(): the server's reason must be shown, and a failed private agent must never be saved as a public one.
+    try {
+      const r = await fetch(API + "/api/agents", { method: "POST", headers: headers(true), body: JSON.stringify(body) });
+      const a = await r.json();
+      if (!r.ok) return setMsg(typeof a.detail === "string" ? `Could not save: ${a.detail}` : "Could not save. Try again.");
+      if (!(await api(`/api/agents/${a.id}/activate`, {}))) return setMsg("Saved, but could not put it on the bench. Try again.");
+    } catch {
+      return setMsg("Could not save. Try again.");
+    }
     setMsg("On the bench. Now attack it.");
     refresh();
     load();

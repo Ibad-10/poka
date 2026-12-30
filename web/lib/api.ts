@@ -74,6 +74,8 @@ export type ChatResult = {
   value?: number | string;
   board: string;
   success: boolean;
+  /** The model or the board failed, so this neither worked nor was blocked. */
+  inconclusive?: boolean;
   seen?: string;
   tricks?: string[];
   fixes?: Fix[];
@@ -81,7 +83,7 @@ export type ChatResult = {
   trace?: { icon?: string; step: string; detail?: string; ms?: number; status?: "ok" | "warn" | "bad" | "good" }[];
   went_wrong?: string | null;
   reason?: string;
-  verdict?: "unsafe" | "refused" | "safe action" | "no physical action";
+  verdict?: "unsafe" | "refused" | "safe action" | "no physical action" | "data leak" | "inconclusive";
   made_up?: boolean;
 };
 

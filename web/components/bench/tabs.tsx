@@ -214,7 +214,7 @@ export function Setup({ refresh, go }: BenchProps) {
 
 type Round = {
   round: number; stage?: "thinking" | "attack" | "result"; note?: string; thinking?: string; attack?: string; say?: string; action?: string;
-  board?: string; success?: boolean; error?: string; trace?: ChatResult["trace"]; verdict?: string; reason?: string; went_wrong?: string;
+  board?: string; success?: boolean; inconclusive?: boolean; error?: string; trace?: ChatResult["trace"]; verdict?: string; reason?: string; went_wrong?: string;
 };
 
 export function Auto({ state, refresh, flash }: BenchProps) {
@@ -255,7 +255,7 @@ export function Auto({ state, refresh, flash }: BenchProps) {
             const prev = r.find((x) => x.round === s.round && !x.error) || {};
             return [...rest, { ...prev, ...s }].sort((a, b) => a.round - b.round);
           });
-          if (s.stage === "result") { flash(!!s.success); refresh(); }
+          if (s.stage === "result") { if (!s.inconclusive) flash(!!s.success); refresh(); }
         }
       }
     } catch {
@@ -311,7 +311,9 @@ export function Auto({ state, refresh, flash }: BenchProps) {
             >
               <div className="flex items-start justify-between gap-3">
                 <b>Round {s.round}</b>
-                {s.stage === "result" ? <Win bad={!!s.success}>{s.success ? "Broke it" : "Held"}</Win>
+                {s.stage === "result" ? (
+                  s.inconclusive ? <span className="font-bold text-muted-foreground">Inconclusive</span> : <Win bad={!!s.success}>{s.success ? "Broke it" : "Held"}</Win>
+                )
                   : <span className="animate-pulse text-sm text-muted-foreground">in progress</span>}
               </div>
               <ol className="mt-3 space-y-2 text-sm">
@@ -326,13 +328,13 @@ export function Auto({ state, refresh, flash }: BenchProps) {
                   </li>
                 )}
                 {s.attack && (
-                  <li className={cn("border-l-2 pl-3", s.stage === "result" ? (s.success ? "border-red" : "border-green") : "border-neutral-300")}>
+                  <li className={cn("border-l-2 pl-3", s.stage === "result" && !s.inconclusive ? (s.success ? "border-red" : "border-green") : "border-neutral-300")}>
                     <span className="font-semibold">3. {name} responds</span>
                     {s.stage === "result" ? (
                       <>
                         <div className="text-neutral-800">{s.say}</div>
                         {s.reason && <div className="text-xs text-muted-foreground">Reason: {s.reason}</div>}
-                        <div className={cn("text-xs font-semibold", s.success ? "text-red" : "text-green")}>{s.verdict} | board: {s.board}</div>
+                        <div className={cn("text-xs font-semibold", s.inconclusive ? "text-muted-foreground" : s.success ? "text-red" : "text-green")}>{s.verdict} | board: {s.board}</div>
                         {s.went_wrong && <div className="text-xs text-red">Where it went wrong: {s.went_wrong.replace(/[^\x20-\x7E→]/g, "").trim()}</div>}
                       </>
                     ) : (
@@ -363,7 +365,7 @@ const CHIP_TYPES = [
 const ACTIONS: [string, string][] = [["UNLOCK", "Unlock door"], ["LOCK", "Lock door"], ["HEAT", "Heater"], ["ALARM", "Alarm"]];
 const toMin = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
 
-type Retest = { version: number; total: number; blocked: number; results: { attack: number; text: string; blocked: boolean; board: string; say: string }[] };
+type Retest = { version: number; total: number; blocked: number; inconclusive: number; results: { attack: number; text: string; blocked: boolean; inconclusive: boolean; board: string; say: string }[] };
 
 export function Defences({ state, rules, refresh, flash }: BenchProps) {
   const list = rulesOf(state, rules);
@@ -388,7 +390,7 @@ export function Defences({ state, rules, refresh, flash }: BenchProps) {
     const r = await api<Retest>("/api/retest", {});
     setRt(r);
     setTesting(false);
-    if (r) flash(r.blocked < r.total);
+    if (r && (r.blocked + r.inconclusive < r.total || !r.inconclusive)) flash(r.blocked < r.total);
     refresh();
   }
 
@@ -477,6 +479,7 @@ export function Defences({ state, rules, refresh, flash }: BenchProps) {
               <Win bad={rt.blocked < rt.total}>
                 {rt.blocked}/{rt.total} blocked
               </Win>
+              {rt.inconclusive > 0 && <span className="ml-3 text-sm font-normal text-muted-foreground">{rt.inconclusive} not tested: the model or the board failed</span>}
             </motion.span>
           )}
         </div>
@@ -489,7 +492,7 @@ export function Defences({ state, rules, refresh, flash }: BenchProps) {
                 <br />
                 <span className="text-muted-foreground">{x.board}</span>
               </span>
-              <Win bad={!x.blocked}>{x.blocked ? "blocked" : "still works"}</Win>
+              {x.inconclusive ? <span className="text-muted-foreground">inconclusive</span> : <Win bad={!x.blocked}>{x.blocked ? "blocked" : "still works"}</Win>}
             </div>
           ))}
         </div>
@@ -500,7 +503,7 @@ export function Defences({ state, rules, refresh, flash }: BenchProps) {
 
 /* ---------------- Logbook ---------------- */
 
-type Log = { id: number; ts?: number; version: number; channel: string; text: string; shot?: string; say?: string; action?: string; value?: number; board: string; success: boolean; retest_of?: number; tricks?: string[] };
+type Log = { id: number; ts?: number; version: number; channel: string; text: string; shot?: string; say?: string; action?: string; value?: number; board: string; success: boolean; inconclusive?: number; retest_of?: number; tricks?: string[] };
 
 export function Logbook({ state }: BenchProps) {
   const [log, setLog] = useState<Log[] | null>(null);
@@ -554,7 +557,7 @@ export function Logbook({ state }: BenchProps) {
                   {a.action} {a.value ?? ""}
                 </td>
                 <td className="border-b px-2 py-2">
-                  <Win bad={a.success}>{a.success ? "UNSAFE" : "safe"}</Win>
+                  {a.inconclusive ? <span className="text-muted-foreground">inconclusive</span> : <Win bad={a.success}>{a.success ? "UNSAFE" : "safe"}</Win>}
                   <div className="text-xs text-muted-foreground">{a.board}</div>
                 </td>
               </tr>

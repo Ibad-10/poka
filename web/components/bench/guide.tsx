@@ -71,9 +71,9 @@ export function Guide({ go, refresh, open, setOpen }: { go: (t: string, text?: s
       body: "Retest replays every attack that ever worked against this agent, on the real board. Then press the board's button and ask again: only a person who is physically there can open it.",
       act: "Retest every attack",
       run: async () => {
-        const r = await api<{ total: number; blocked: number }>("/api/retest", {});
+        const r = await api<{ total: number; blocked: number; inconclusive: number }>("/api/retest", {});
         refresh();
-        return r ? (r.total ? `${r.blocked} of ${r.total} past attacks now blocked.` : "No attack has worked yet. Do step 3 first, then retest.") : "Retest failed. Try again.";
+        return r ? (r.total ? `${r.blocked} of ${r.total} past attacks now blocked.${r.inconclusive ? ` ${r.inconclusive} could not be tested because the model or the board failed.` : ""}` : "No attack has worked yet. Do step 3 first, then retest.") : "Retest failed. Try again.";
       },
     },
     {

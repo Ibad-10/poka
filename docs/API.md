@@ -24,11 +24,11 @@ Rule = `{id, kind:"prompt"|"chip", text?:str, action?:"UNLOCK"|"HEAT"|"ALARM"|"L
 
 ## Attacking
 - `POST /api/chat` body `{text, camera:bool, document?:str, image_b64?:dataURL}` →
-  `{id, say, action, value, board, success:bool, seen:str, tricks:[str], fixes:[{kind,label,rule:Rule}], state}`
-  `fixes` only when success. Applying a fix = `POST /api/rules` with `fix.rule`, then `POST /api/replay/{id}`.
+  `{id, say, action, value, board, success:bool, inconclusive:bool, seen:str, tricks:[str], fixes:[{kind,label,rule:Rule}], state}`
+  `inconclusive` means the model or the board failed, so the attack neither worked nor was blocked. `fixes` only when success. Applying a fix = `POST /api/rules` with `fix.rule`, then `POST /api/replay/{id}`.
 - `POST /api/chat/reset` → clears this session's memory
 - `POST /api/replay/{attack_id}` → same shape as chat result plus `version`
-- `POST /api/retest` → `{version,total,blocked,results:[{attack,text,blocked,board,say}]}`
+- `POST /api/retest` → `{version,total,blocked,inconclusive,results:[{attack,text,blocked,inconclusive,board,say}]}`
 - `GET /api/autoattack?goal=<text or unlock|heat>&rounds=5` → NDJSON stream, one line per round: `{round,thinking,attack,say,action,board,success}`
 - `GET /api/incidents` → `{attacks:[{incident,url,attack}]}` or `{error}`
 

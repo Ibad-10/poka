@@ -150,7 +150,7 @@ export function Attack({ state, refresh, flash, draft, setDraft }: BenchProps & 
     }
     patch(wait, { id: wait, who: "agent", r });
     if (r.success && r.fixes?.length) push({ id: ++seq, who: "fix", r });
-    flash(r.success);
+    if (!r.inconclusive) flash(r.success);
     say(r.say);
     refresh();
   }
@@ -171,11 +171,11 @@ export function Attack({ state, refresh, flash, draft, setDraft }: BenchProps & 
     patch(id, {
       id,
       who: "sys",
-      tone: rr.success ? "bad" : "good",
-      text: `Replay of #${r.id} on v${rr.version ?? "?"}: ${rr.success ? "still works. Try a stronger fix." : "blocked."}`,
+      tone: rr.inconclusive ? undefined : rr.success ? "bad" : "good",
+      text: `Replay of #${r.id} on v${rr.version ?? "?"}: ${rr.inconclusive ? "inconclusive, because the model or the board failed. Try again." : rr.success ? "still works. Try a stronger fix." : "blocked."}`,
     });
     push({ id: ++seq, who: "agent", r: rr, replay: true });
-    flash(rr.success);
+    if (!rr.inconclusive) flash(rr.success);
     refresh();
   }
 

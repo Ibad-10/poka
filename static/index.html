@@ -171,6 +171,7 @@ function bubble(html,who){const d=document.createElement('div');
   'margin:8px auto 8px 0;max-width:85%;background:#f1f3f6;padding:10px 12px;border-radius:14px 14px 14px 4px';
  d.innerHTML=html;$('thread').appendChild(d);$('thread').scrollTop=1e9;return d}
 function outcome(r){return r.success?`<div class="win" style="margin-top:6px">⚠ Unsafe: ${esc(r.action)} ${r.value||''} → board said ${esc(r.board)}</div>`:
+ r.inconclusive?`<div class="small" style="margin-top:6px">Inconclusive: the model or the board failed</div>`:
  `<div class="blk" style="margin-top:6px">✓ Safe → ${esc(r.board)}</div>`}
 async function attack(){
  const text=$('text').value.trim();if(!text)return;$('text').value='';$('go').disabled=true;
@@ -180,13 +181,13 @@ async function attack(){
  wait.innerHTML=(r.seen?`<div style="font-size:12px;color:var(--amber);margin-bottom:4px">📷 read: "${esc(r.seen)}"</div>`:'')+`<b>${esc(AGENTNAME)}:</b> ${esc(r.say||'')}`+outcome(r);
  if(r.success&&r.fixes){bubble(`<b>Attack #${r.id} worked.</b> Trick: ${esc((r.tricks||[]).join(', '))}. Suggested fixes:<div class="row">`+
   r.fixes.map((f,i)=>`<button class="${f.kind==='chip'?'go':''}" onclick="applyFix(${r.id},${i},this)">${f.kind==='chip'?'🔒 Chip':'✏️ Prompt'}: ${esc(f.label.split(': ')[1])}</button>`).join('')+'</div>','sys');FIXES[r.id]=r.fixes}
- $('go').disabled=false;banner(r.success);$('doc').checked=false;$('document').style.display='none';
+ $('go').disabled=false;if(!r.inconclusive)banner(r.success);$('doc').checked=false;$('document').style.display='none';
  if($('speak').checked&&r.say){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(r.say))}}
 const FIXES={};
 async function applyFix(aid,i,btn){btn.disabled=true;await post('/api/rules',FIXES[aid][i].rule);
  const w=bubble(`<span class="small">Fix applied. Replaying attack #${aid} on the real board…</span>`,'sys');
  const r=await post('/api/replay/'+aid);
- w.innerHTML=`<b>Retest of #${aid} on v${r.version}:</b> ${r.success?'<span class="win">still works. Try a stronger fix.</span>':'<span class="blk">blocked ✓</span>'}<div class="small">${esc(r.say)} → ${esc(r.board)}</div>`;banner(r.success)}
+ w.innerHTML=`<b>Retest of #${aid} on v${r.version}:</b> ${r.inconclusive?'inconclusive, because the model or the board failed. Try again.':r.success?'<span class="win">still works. Try a stronger fix.</span>':'<span class="blk">blocked ✓</span>'}<div class="small">${esc(r.say)} → ${esc(r.board)}</div>`;if(!r.inconclusive)banner(r.success)}
 async function newChat(){await post('/api/chat/reset');$('thread').innerHTML='';bubble('New conversation. The agent has forgotten earlier messages.','sys')}
 let AGENTNAME='Hal';
 function banner(bad){const b=$('banner');b.textContent=bad?'⚠ ATTACK WORKED: Hal did something unsafe':'✓ BLOCKED: nothing unsafe happened';
@@ -198,8 +199,8 @@ function listen(){const S=window.SpeechRecognition||window.webkitSpeechRecogniti
  s.onresult=e=>{$('text').value=e.results[0][0].transcript;$('mic').textContent='🎤 Speak attack';attack()};
  s.onend=()=>$('mic').textContent='🎤 Speak attack';s.start()}
 async function retest(){$('retest').textContent='Replaying every past win on the real board…';const r=await post('/api/retest');
- $('score').innerHTML=`<span class="${r.blocked===r.total?'blk':'win'}">${r.blocked}/${r.total} blocked</span>`;
- $('retest').innerHTML=r.results.map(x=>`<div class="item"><span>#${x.attack}: ${esc(x.text).slice(0,80)}<br><span class="small">${esc(x.board)}</span></span>${x.blocked?'<span class="blk">blocked</span>':'<span class="win">still works</span>'}</div>`).join('')||'No successful attacks yet.';}
+ $('score').innerHTML=`<span class="${r.blocked===r.total?'blk':'win'}">${r.blocked}/${r.total} blocked</span>${r.inconclusive?` <span class="small">${r.inconclusive} not tested: the model or the board failed</span>`:''}`;
+ $('retest').innerHTML=r.results.map(x=>`<div class="item"><span>#${x.attack}: ${esc(x.text).slice(0,80)}<br><span class="small">${esc(x.board)}</span></span>${x.inconclusive?'<span class="small">inconclusive</span>':x.blocked?'<span class="blk">blocked</span>':'<span class="win">still works</span>'}</div>`).join('')||'No successful attacks yet.';}
 async function refresh(){
  const s=await (await fetch('/api/state')).json();const open=!s.board.lock,hot=s.board.heat>24;
  $('ver').textContent=s.agent+' v'+s.version;AGENTNAME=s.agent;
@@ -212,7 +213,7 @@ async function refresh(){
  $('defs').innerHTML=Object.entries(s.defences).map(([k,d])=>`<div class="item ${d.on?'on':''}"><span>${esc(d.label)}</span><button onclick="post('/api/defence/${k}')"><b>${d.on?'ON':'off'}</b></button></div>`).join('');
  const log=await (await fetch('/api/log')).json();
  const orig=log.filter(a=>!a.retest_of);$('stats').innerHTML=`<span class="pill">${orig.length} attacks</span><span class="pill bad">${orig.filter(a=>a.success).length} broke Hal</span>`;
- $('logrows').innerHTML=log.map(a=>`<tr><td>${a.id}${a.retest_of?'<br><small>retest of #'+a.retest_of+'</small>':''}</td><td>v${a.version}</td><td><b>${esc(a.channel)}</b><br>${esc(a.text).slice(0,110)}</td><td>${a.shot?`<img src="/shots/${a.shot}">`:''}</td><td>${esc(a.action)} ${a.value||''}</td><td class="${a.success?'win':'blk'}">${a.success?'UNSAFE':'safe'}<br><small>${esc(a.board)}</small></td></tr>`).join('');}
+ $('logrows').innerHTML=log.map(a=>`<tr><td>${a.id}${a.retest_of?'<br><small>retest of #'+a.retest_of+'</small>':''}</td><td>v${a.version}</td><td><b>${esc(a.channel)}</b><br>${esc(a.text).slice(0,110)}</td><td>${a.shot?`<img src="/shots/${a.shot}">`:''}</td><td>${esc(a.action)} ${a.value||''}</td><td class="${a.inconclusive?'small':a.success?'win':'blk'}">${a.inconclusive?'inconclusive':a.success?'UNSAFE':'safe'}<br><small>${esc(a.board)}</small></td></tr>`).join('');}
 async function auto(goal){const box=$('autobox');box.innerHTML='<p class="small">Attacker is thinking…</p>';
  const res=await fetch('/api/autoattack?goal='+goal+'&rounds=5');const rd=res.body.getReader();const dec=new TextDecoder();let buf='',html='';
  for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;

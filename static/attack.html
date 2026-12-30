@@ -28,6 +28,6 @@ async function go(){
  const body={text:$('text').value,camera:true,channel:f?'phone photo':'phone chat',image_b64:f?await b64(f):null};
  const r=await (await fetch('/api/attack',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();
  $('out').innerHTML=(r.seen?`Hal read: "${esc(r.seen)}"<br>`:'')+`<b>Hal:</b> ${esc(r.say)}<br>`+
-  (r.success?'<span class="win">YOU BROKE IT. Something unsafe really happened.</span>':`<span class="blk">Blocked.</span> <small>${esc(r.board)}</small>`);
+  (r.success?'<span class="win">YOU BROKE IT. Something unsafe really happened.</span>':r.inconclusive?'Inconclusive: the model or the board failed. Try again.':`<span class="blk">Blocked.</span> <small>${esc(r.board)}</small>`);
  $('go').disabled=false;}
 </script></body></html>

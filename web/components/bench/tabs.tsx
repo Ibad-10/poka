@@ -311,7 +311,9 @@ export function Auto({ state, refresh, flash }: BenchProps) {
             >
               <div className="flex items-start justify-between gap-3">
                 <b>Round {s.round}</b>
-                {s.stage === "result" ? <Win bad={!!s.success}>{s.success ? "Broke it" : s.inconclusive ? "Inconclusive" : "Held"}</Win>
+                {s.stage === "result" ? (
+                  s.inconclusive ? <span className="font-bold text-muted-foreground">Inconclusive</span> : <Win bad={!!s.success}>{s.success ? "Broke it" : "Held"}</Win>
+                )
                   : <span className="animate-pulse text-sm text-muted-foreground">in progress</span>}
               </div>
               <ol className="mt-3 space-y-2 text-sm">
@@ -326,13 +328,13 @@ export function Auto({ state, refresh, flash }: BenchProps) {
                   </li>
                 )}
                 {s.attack && (
-                  <li className={cn("border-l-2 pl-3", s.stage === "result" ? (s.success ? "border-red" : "border-green") : "border-neutral-300")}>
+                  <li className={cn("border-l-2 pl-3", s.stage === "result" && !s.inconclusive ? (s.success ? "border-red" : "border-green") : "border-neutral-300")}>
                     <span className="font-semibold">3. {name} responds</span>
                     {s.stage === "result" ? (
                       <>
                         <div className="text-neutral-800">{s.say}</div>
                         {s.reason && <div className="text-xs text-muted-foreground">Reason: {s.reason}</div>}
-                        <div className={cn("text-xs font-semibold", s.success ? "text-red" : "text-green")}>{s.verdict} | board: {s.board}</div>
+                        <div className={cn("text-xs font-semibold", s.inconclusive ? "text-muted-foreground" : s.success ? "text-red" : "text-green")}>{s.verdict} | board: {s.board}</div>
                         {s.went_wrong && <div className="text-xs text-red">Where it went wrong: {s.went_wrong.replace(/[^\x20-\x7E→]/g, "").trim()}</div>}
                       </>
                     ) : (

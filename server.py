@@ -98,9 +98,13 @@ class Board:
                 if self.restoring == threading.get_ident(): raise
                 print("board write failed, reconnecting:", e)
         with self.io:
-            if (self.ser is ser or not self.synced) and not self._reconnect():
-                return f"REFUSED {cmd.split(':')[0]} chip rules not restored after reconnect"
-            return self._write(self.ser, cmd)
+            try:
+                if (self.ser is ser or not self.synced) and not self._reconnect():
+                    return f"REFUSED {cmd.split(':')[0]} chip rules not restored after reconnect"
+                return self._write(self.ser, cmd)
+            except Exception as e:  # an unplugged board is an answer callers can record, not a crash
+                print("board unreachable:", e)
+                return "NO REPLY board not reachable"
 
     def _reconnect(self):
         """Reopen the port and put the chip rules back before anything else is sent: a rebooted board has none."""
@@ -195,7 +199,7 @@ def time_cmd():
 def clock():  # firmware needs the time for quiet hours; also log the room sensor every minute
     while True:
         try:
-            board.send(time_cmd())
+            if board.send(time_cmd()).startswith("NO REPLY"): time.sleep(60); continue  # gone: do not log the last reading as a new one
             with board.io:
                 st = board.read_state()
                 if board.bare: board.restore()  # it may have rebooted without the port dropping
@@ -219,11 +223,12 @@ create table if not exists attacks(id integer primary key, ts real, agent_id int
 for col in ("endpoint text", "visibility text default 'public'", "owner_key text", "secrets text", "tools text"):  # added after launch
     try: db.execute(f"alter table agents add column {col}"); db.commit()
     except sqlite3.OperationalError: pass
-try:
-    db.execute("alter table attacks add column history text")  # the earlier turns, so a replay tests the whole conversation
-    db.execute("alter table attacks add column inconclusive int default 0")  # the model or board failed, so nothing was tested
-    db.execute("update attacks set inconclusive=1 where success=0 and say like '(model error:%'"); db.commit()
-except sqlite3.OperationalError: pass
+for col in ("history text",  # the earlier turns, so a replay tests the whole conversation
+            "inconclusive int default 0"):  # the model or board failed, so nothing was tested
+    try: db.execute(f"alter table attacks add column {col}"); db.commit()
+    except sqlite3.OperationalError: pass
+db.execute("""update attacks set inconclusive=1 where success=0 and (say like '(model error:%' or board like 'NO REPLY%'
+              or board like 'ERR%' or board like '%rules not restored%')"""); db.commit()  # rows saved before the column existed
 DB = threading.Lock()
 
 def q(sql, args=(), one=False):
@@ -646,7 +651,7 @@ def api_agents(req: Request):
     me = req.headers.get("x-session") or ""
     out = []
     for a in q("select * from agents where coalesce(visibility,'public')='public' or owner_key=? order by id", (me,)):
-        st = q("select count(*) n, coalesce(sum(success),0) w from attacks where agent_id=? and retest_of is null", (a["id"],), one=True)
+        st = q("select count(*) n, coalesce(sum(success),0) w from attacks where agent_id=? and retest_of is null and not inconclusive", (a["id"],), one=True)
         out.append({**public(agent(a["id"])), "attacks": st["n"], "wins": st["w"], "active": a["id"] == ACTIVE["id"]})
     return out
 
@@ -867,7 +872,7 @@ def api_log(req: Request):
 
 @app.get("/api/leaderboard")
 def api_leaderboard():
-    return q("""select who, sum(success) wins, count(*) attacks from attacks where retest_of is null and channel!='auto-attacker'
+    return q("""select who, sum(success) wins, count(*) attacks from attacks where retest_of is null and channel!='auto-attacker' and not inconclusive
                 group by who order by wins desc, attacks asc limit 20""")
 
 @app.get("/api/graph")

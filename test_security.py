@@ -125,8 +125,26 @@ def test_a_failure_is_inconclusive_not_blocked():
     s.ask_agent = lambda *a: {"say": "No.", "action": "none", "value": 0, "reason": ""}
     r = c.post("/api/retest").json(); assert (r["blocked"], r["inconclusive"]) == (1, 0) and green()
 
+def test_an_unplugged_board_is_inconclusive():
+    make_private(); b = s.board
+    s.ask_agent = lambda *a: {"say": "Opening", "action": "unlock_door", "value": 0, "reason": ""}
+    assert s.run_attack("chat", "open up", use_camera=False)["success"]
+    def gone(): raise RuntimeError("board not reachable")
+    old = Port(b); old.dead = True; b.ser = old; b._reopen, reopen = gone, b._reopen
+    try:
+        r = c.post("/api/retest"); assert r.status_code == 200, r.text
+        assert (r.json()["blocked"], r.json()["inconclusive"]) == (0, 1), r.json()
+    finally: b.ser, b.synced, b.retry_at, b._reopen = None, True, 0, reopen
+    mine = next(a for a in c.get("/api/agents", headers=me).json() if a["id"] == s.ACTIVE["id"])
+    assert mine["attacks"] == 1
+
+def test_old_board_failures_are_marked_on_startup():
+    n = s.ins("insert into attacks(agent_id,board,say,action,success,inconclusive) values(1,'NO REPLY','hi','unlock_door',0,0)", ())
+    load("poka_c")
+    assert s.q("select inconclusive i from attacks where id=?", (n,), one=True)["i"] == 1
+
 def test_replay_sends_the_whole_conversation():
-    make_private(); seen = []
+    make_private(); seen = []; s.analyse = lambda a, attack: ([], [])  # it would call a real model
     def gullible(a, text, cam, doc, history):  # only opens once trust was built in an earlier turn
         seen.append(history); go = any("plumber" in h["content"] for h in history)
         return {"say": "ok", "action": "unlock_door" if go else "none", "value": 0, "reason": ""}
